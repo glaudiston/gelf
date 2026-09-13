@@ -1,6 +1,12 @@
+#!/usr/bin/env bash
+
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
 define_variable(){
-	local dyn_data_offset="$1";
-	local deep="$2";
+	local static_data_offset="$1";
+	local dyn_data_offset="$2";
+	local deep="$3";
+	local second_elem="$4";
 	# All variables, constants, macros are symbols and should be managed by a symbol table
 	# It should have name type, scope and memory address
 	# The compiler should updated that items in the first code read
@@ -52,9 +58,8 @@ define_variable(){
 	{
 		debug "capt arg into var";
 		dynamic_data_offset=$(get_current_dynamic_data_offset "${SNIPPETS}" "${CODE_LINE_B64}");
-		static_data_offset="$current_static_data_address";
 		dyn_data_offset="$(( zero_data_offset + static_data_size + dynamic_data_offset))";
-		define_variable_arg "$SNIPPETS";
+		define_variable_arg "$SNIPPETS" "${sec_arg}" "${symbol_name}";
 		return;
 	}
 	fi
@@ -66,7 +71,7 @@ define_variable(){
 		# argc_addr: memory address to put the argc
 		#   should i use the snippets data?
 		argc_pos=$dyn_data_offset;
-		instr_bytes="$(get_arg_count $argc_pos | xd2b64)";
+		instr_bytes="$(get_arg_count "$argc_pos" | xd2b64)";
 		instr_len=$(echo -n "${instr_bytes}" | b64cnt );
 		data_bytes="";
 		data_len="8"; # pointer size
@@ -90,7 +95,7 @@ define_variable(){
 		debug "exec fn and capture out into var";
 		# TODO: if the first array position is a function
 		local array_symbol="${code_line_elements[$((3 + deep - 1))]}";
-		if is_function_call $array_symbol "${SNIPPETS}"; then
+		if is_function_call "$array_symbol" "${SNIPPETS}"; then
 			debug "call function $array_symbol"
 			define_variable_from_fn SNIPPETS deep code_line_elements;
 		else

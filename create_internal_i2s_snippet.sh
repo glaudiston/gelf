@@ -32,12 +32,12 @@ create_internal_i2s_snippet()
 	instr_size="$(echo "$instr_bytes" | b64cnt)";
 	local data_bytes="";
 	local data_bytes_size="32";
-	local bloc_outer_code_b64;
-	bloc_outer_code_b64="$(echo -n "builtin.$symbol_name" | base64 -w0)";
-	local bloc_source_lines_count=0;
-	local bloc_usage_count=1;
-	local bloc_return="";
-	local bloc_dependencies="";
+	local snippet_outer_code_b64;
+	snippet_outer_code_b64="$(echo -n "builtin.$symbol_name" | base64 -w0)";
+	local snippet_source_lines_count=0;
+	local snippet_usage_count=1;
+	local snippet_return="";
+	local snippet_dependencies="";
 	struct_parsed_snippet \
 		"PROCEDURE_TABLE" \
 		"${snippet_type}" \
@@ -48,10 +48,10 @@ create_internal_i2s_snippet()
 		"${dynamic_data_offset}" \
 		"${data_bytes}" \
 		"${data_bytes_size}" \
-		"${bloc_outer_code_b64}" \
-		"${bloc_source_lines_count}" \
-		"${bloc_usage_count}" \
-		"${bloc_return}" \
-		"${bloc_dependencies}";
+		"${snippet_outer_code_b64}" \
+		"${snippet_source_lines_count}" \
+		"${snippet_usage_count}" \
+		"${snippet_return}" \
+		"${snippet_dependencies}";
 }
 

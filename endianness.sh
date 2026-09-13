@@ -1,11 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # given a value and a size(defalt 8), return the expected hex dumped bytes in little endianness
 # depends on:
 # sed (gnu version)
 # tac (binutils)
 # tr (binutils)
 
-import_bash ./utils.sh; # just for reference, we already sourced at main
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+import_bash number.sh
+import_bash encoding.sh
 import_bash ./logger/bash/logger.sh
 
 export LC_ALL=C

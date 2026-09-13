@@ -1,23 +1,16 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
 import_bash <<-EOF
-	./elf/get_section_headers_count.sh
-	./parse_round.sh
-	./elf/get_program_segment_headers.sh
+	elf/get_section_headers_count.sh
+	parse_round.sh
+	elf/get_program_segment_headers.sh
+	get_ph_vaddr_v.sh
+	elf_fn.sh
+	isa/isa.sh
 EOF
-
-get_ph_vaddr_v(){
-	local PH_VADDR_V;
-	read -r PH_VADDR_V < <(./ph_vaddr_v)
-	if [ "$PH_VADDR_V" == "" ]; then
-		# mmap_min_addr kernel config says where is the minimum valid segment to load the elf
-		read -r PH_VADDR_V</proc/sys/vm/mmap_min_addr
-	fi;
-	if [ "$PH_VADDR_V" == "" ]; then
-		PH_VADDR_V=$(( 1 << 16 )); # 64KiB
-	fi;
-	echo -n $PH_VADDR_V;
-}
 
 write_elf()
 {
@@ -29,7 +22,7 @@ write_elf()
 	local SH_COUNT;
 	SH_COUNT=$(get_section_headers_count);
 	local INPUT_SOURCE_CODE; read -r -d '' INPUT_SOURCE_CODE || true; # read stdin into INPUT_SOURCE_CODE variable array
-	local INIT_CODE="
+	local -x INIT_CODE="
 	mmap 1 page 4096 bytes (private);
 	mmap 1 page 4096 bytes (shared); ?
 	reserve space for:
@@ -38,12 +31,11 @@ write_elf()
 		* free page left;
 		* shared page left;
 	in private page should put:
-		* argc is $rsp
-		 (gdb) print *((int*)$rsp)
-		* argv is $rsp + 8
-		 (gdb) print *((char**)($rsp + 8))
+		* argc is $ARGC_REG
+		 (gdb) print *((int*)$ARGC_REG)
+		* argv is $ARGC_REG + 8
+		 (gdb) print *((char**)($ARGC_REG + 8))
 	";
-	local static_data_size=0;
 	local snippets_file="${ELF_FILE_OUTPUT}.snippets";
 	# this can be simplified once we have maps; so we can create a template and replace the memory position variables;
 	# for future thinking: what about and encoded text, base64, where i can replace the variables with b64 values?
@@ -78,5 +70,5 @@ write_elf()
 		elf_size=$(wc -c<"$ELF_FILE_OUTPUT")
 	};
 	done;
-	debug write_file done
+	debug "write_file done"
 }

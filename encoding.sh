@@ -1,8 +1,9 @@
 #!/bin/bash
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
 import_bash ./endianness.sh
 encode_array_to_b64_csv() {
 	local IFS=$'\t'
-	local array=($@)
+	local array=("$@")
 	out=$(
 	for item in "${array[@]}";
 	do

@@ -1,12 +1,23 @@
+#!/usr/bin/env bash
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
+import_bash <<-EOF
+	define_code_snippet.sh
+	define_variable.sh
+EOF
+
 do_define(){
-	local dyn_data_offset="$1";
-	local deep="$2";
-	if [[ "${CODE_LINE_XXD}" =~ .*097b$ ]]; then # check if ends with ":\t{" ... so it's a code block function
+	local static_data_offset=$1;
+	local dyn_data_offset="$2";
+	local deep="$3";
+	local second_elem="$4";
+	if [[ "${CODE_LINE_XXD}" =~ .*097b$ ]]; then # check if ends with ":\t{" ... so it's a code snippet function
 	{
-		define_code_block
+		define_code_snippet "$static_data_offset"
 		return;
 	}
 	fi;
-	define_variable "${dyn_data_offset}" "${deep}";
+	define_variable "${static_data_offset}" "${dyn_data_offset}" "${deep}" "${second_elem}";
 }
 

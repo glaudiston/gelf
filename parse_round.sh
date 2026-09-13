@@ -1,8 +1,12 @@
 #!/bin/bash
-import_bash ./parse_snippets.sh
+
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+import_bash parse_snippets.sh
+
 # Round exists because parse_snippets can only trust addresses in final round.
 # We can use it to get control of address changes like to detect the args memory spot
-ROUND_FIRST=1
+declare -xg ROUND_FIRST=1
 ROUND_FINAL=2
 # we have to do multiple rounds to figure out dynamic offsets
 # first round we know nothing so all will be zero
@@ -11,6 +15,7 @@ ROUND_FINAL=2
 # TODO we can do better once we have maps and a dynamic way to manage it
 
 parseRound(){
+	local static_data_size=0;
 	debug "===== parseRound $1 =====";
 	local round="$1";
 	local snippets_file="$2";
@@ -32,7 +37,6 @@ parseRound(){
 
 	echo -e "${internal_snippets}\n${snippets}" >"$snippets_file";
 	INSTR_TOTAL_SIZE=$(detect_instruction_size_from_code "${snippets_file}");
-	local static_data_size;
 	static_data_size=$(detect_static_data_size_from_code "${snippets_file}");
 	local internal_dependencies;
 	internal_dependencies=$(detect_internal_dependencies "${snippets}" "${internal_snippet_filename}");

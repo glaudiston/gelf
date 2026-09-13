@@ -99,7 +99,7 @@ is_64bit_sint(){
 #float "10/3" 6
 #3.333333
 float(){
-	local LANG="" expr=$1 prec=$2; printf "%.*f\n" $prec "$((10**prec * $expr ))e-$prec";
+	local LANG="" expr=$1 prec=$2; printf "%.*f\n" "$prec" "$((10**prec * expr ))e-$prec";
 }
 
 is_float(){ local LANG=""; [[ "$1" =~ ^[-+\ ]*[0-9]*[.][0-9]*$ ]]; }
@@ -125,7 +125,7 @@ float_to_int() {
 	local intpart="${n%%.*}"
 	local fracpart="${n#*.}"
 	# pad/truncate fractional part to $prec digits
-	[[ $prec -eq 0 ]] && printf %i $intpart && return;
+	[[ $prec -eq 0 ]] && printf %i "$intpart" && return;
 	printf -v fracpart "%i%0.*i" "$fracpart" "$prec" 0
 	fracpart="${fracpart:0:prec}"
 	echo "$((10#$intpart * (10 ** prec) + 10#$fracpart))"
@@ -141,7 +141,7 @@ int_to_float() {
 }
 
 float_exp(){
-	local elems=()
+	#local elems=()
 	# parse the expression
 	# run all numbers
 	# if float detect the biggest precision

@@ -1,3 +1,8 @@
+#!/usr/bin/env bash
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+import_bash struct_parsed_snippet.sh
+
 snippet_write()
 {
 	local WRITE_OUTPUT_ELEM=2;

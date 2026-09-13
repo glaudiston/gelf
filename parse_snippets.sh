@@ -1,7 +1,11 @@
 #!/bin/bash
+
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
 import_bash <<-EOF
-	./struct_parsed_snippet.sh
-	./parse_snippet.sh
+	struct_parsed_snippet.sh
+	parse_snippet.sh
 EOF
 # should return multiple struct_parsed_snippet output (one per line)
 parse_snippets()
@@ -46,7 +50,7 @@ parse_snippets()
 			SNIPPETS="$RESULT";
 		fi
 		# the result have multiple lines read so we need to add them to the source lines var
-		inner_source_lines=$(echo "$RESULT" | cut -d, -f5);
+		#inner_source_lines=$(echo "$RESULT" | cut -d, -f5);
 		# TODO we can deduce the source line number by the snippets
 		echo "$RESULT";
 	done;
