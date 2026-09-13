@@ -1,15 +1,16 @@
 #!/bin/bash
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
+# shellcheck disable=SC2119
 import_bash <<-EOF
 	./prefix.sh
 	./mod_rm.sh
 	../../logger/bash/logger.sh
-	../../utils.sh
+	../../address.sh
 	./one_byte_operation.sh
 	./multiple_operation.sh
 EOF
 sbb(){
-	debug "asm: sbb $@"
+	debug "asm: sbb ${1:-} ${2:-}"
 	local a b;
 	a="${1:-}";
 	b="${2:-}";

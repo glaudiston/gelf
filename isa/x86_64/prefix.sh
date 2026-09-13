@@ -1,8 +1,8 @@
 #!/bin/bash
-. "$(dirname $(realpath $BASH_SOURCE))/../../pragma_once/bash/import_bash.sh";
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
+#shellcheck disable=SC2119
 import_bash <<-EOF
-	./registers.sh
-	./rex.sh
+	rex.sh
 EOF
 # prefix should detect and print all instruction prefixes like:
 # rex: Prefix (0x40 - 0x4F):

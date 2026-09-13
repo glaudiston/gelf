@@ -1,6 +1,6 @@
 #!/bin/bash
 
-PAGESIZE=$(( 4 * 1024 )); # 4KiB
+declare -xg PAGESIZE=$(( 4 * 1024 )); # 4KiB
 # map a memory region
 #|rax|syscall___________________|rdi______________|rsi________________|rdx________________|r10________________|r8_______________|r9________|
 #| 9 |sys_mmap                  |unsigned long    |unsigned long len  |int prot           |int flags          |int fd           |long off  |
@@ -15,7 +15,7 @@ PAGESIZE=$(( 4 * 1024 )); # 4KiB
 #  r9 Size
 function sys_mmap()
 {
-	debug "sys_mmap $@";
+	debug "sys_mmap ${1:-} ${2:-} ${3:-}";
 	local size="$1"; # this is the bytecode to detect and update rsi with the size
 	local fd="$2";
 	local ptr="$3";
@@ -38,7 +38,7 @@ function sys_mmap()
 	#} else {
 	#	(1+(requested size / pagesize)) * pagesize
 	#}
-	[ "$size" != "rsi" ] && mov rsi ${size:=$PAGESIZE};
+	[ "$size" != "rsi" ] && mov rsi "${size:=$PAGESIZE}";
 
 	# Protection flag
 	# Value	Constant	Description
@@ -47,16 +47,16 @@ function sys_mmap()
 	# 2	PROT_WRITE	Write access
 	# 4	PROT_EXEC	Execute access
 	#    mov rdx, 3     ; prot (PROT_READ(1) | PROT_WRITE(2) | PROT_EXEC(4))
-	PROT_NONE=0;
+	#PROT_NONE=0;
 	PROT_READ=1;
 	PROT_WRITE=2;
-	PROT_EXEC=4;
+	#PROT_EXEC=4;
 	mov rdx $(( PROT_READ + PROT_WRITE ));
 	# man mmap for valid flags
 	#    mov r10, 2    ; flags
-	MAP_SHARED=1;
+	#MAP_SHARED=1;
 	MAP_PRIVATE=2;
-	MAP_SHARED_VALIDATE=3;
+	#MAP_SHARED_VALIDATE=3;
 	MAP_ANONYMOUS=$((2#00100000));
 	# The file descriptor is expected to be at r8,
 	# but for virtual files it will fail with a -19 at rax.

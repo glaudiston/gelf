@@ -4,7 +4,6 @@ import_bash <<-EOF
 	./prefix.sh
 	./mod_rm.sh
 	../../logger/bash/logger.sh
-	../../utils.sh
 	./one_byte_operation.sh
 	./multiple_operation.sh
 EOF

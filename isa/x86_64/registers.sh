@@ -1,7 +1,9 @@
 #!/bin/bash
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
 import_bash <<-EOF
-	../../utils.sh
+	../../address.sh
 EOF
 # The x86-64 architecture has a total of 16 general-purpose registers,
 # which are named from R0 to r15. The first 8 registers,

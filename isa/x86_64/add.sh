@@ -1,10 +1,12 @@
 #!/bin/bash
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
 import_bash <<-EOF
 	./prefix.sh
 	./mod_rm.sh
 	../../logger/bash/logger.sh
-	../../utils.sh
+	../../address.sh
 	./multiple_operation.sh
 EOF
 # add: given a value or a register on addend, add it to augend
@@ -27,30 +29,31 @@ add(){
 	fi
 	local ADD_SHORT="83"; # ADD 8 or 16 bit operand (depend on ModR/M opcode first bit(most significant (bit 7)) been zero) and the ModR/M opcode
 	local code="";
-	local p=$(prefix "$augend" "$addend");
+	local p;
+	p=$(prefix "$augend" "$addend");
 	if [ "$augend" = "AL" ]; then
 		ADD_AL="04";
-		code="${code}${ADD_AL}$(px "$addend" ${SIZE_8BITS_1BYTE})";
+		code="${code}${ADD_AL}$(px "$addend" "${SIZE_8BITS_1BYTE}")";
 		echo -n "${code}";
-		debug "asm: add $@; # $(echo -n "$code")"
+		debug "asm: add ${1:-} ${2:-}; # $(echo -n "$code")"
 		return
 	fi;
 	if is_8bit_register "$augend" && is_8bit_register "$addend"; then
 		b1="00";
-		b2="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS + (addend << 3) + augend )) $SIZE_8BITS_1BYTE)";
+		b2="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS + (addend << 3) + augend )) "$SIZE_8BITS_1BYTE")";
 		code="$p$b1$b2";
-		echo -n $code;
-		debug "add $@; # $code";
+		echo -n "$code";
+		debug "add ${1:-} ${2:-}; # $code";
 		return;
 	fi;
 	if is_register "$augend" && is_register "$addend"; then
 	{
 			local opadd="${p}01";
 			local rv=$(( MODRM_MOD_NO_EFFECTIVE_ADDRESS + modrm_opcode + (${addend,,} << 3) + ${augend,,} ));
-			r=$(px $rv $SIZE_8BITS_1BYTE);
+			r=$(px "$rv" "$SIZE_8BITS_1BYTE");
 			code="${code}${opadd}${r}";
 			echo -n "${code}";
-			debug "asm: add $@; # $(echo -n "$code")"
+			debug "asm: add ${1:-} ${2:-}; # $(echo -n "$code")"
 			return;
 	}
 	elif is_register "$augend" && is_valid_number "$addend"; then

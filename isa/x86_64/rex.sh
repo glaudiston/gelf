@@ -13,13 +13,14 @@
 #  X bit = extends SIB 'index' field, same as R but for the SIB byte (memory operand)
 #  B bit = extends the ModR/M r/m or 'base' field or the SIB field
 #
-. "$(dirname $(realpath $BASH_SOURCE))/../../pragma_once/bash/import_bash.sh";
+
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
+# shellcheck disable=SC2119
 import_bash <<-EOF
-	../../number.sh
-	../../utils.sh
-	./registers.sh
-	./multi_syntax.sh
-	./memory.sh
+	../../address.sh
+	registers.sh
+	multi_syntax.sh
+	memory.sh
 EOF
 
 # rex receives the r/m (first register or memory address) and reg (second register parameter)

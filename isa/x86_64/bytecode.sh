@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 import_bash <<-EOF
@@ -426,15 +426,15 @@ set_increment()
 	mov "[$addr]" rdx;
 }
 
-init_bloc(){
+init_snippet(){
 	local code="";
 	#code="${code}$(mov 8 r15 | xd2esc)";
 	#code="${code}${mov rsp rbp | xd2esc)";
 	echo -en "${code}" | base64 -w0;
 }
 init_prog(){
-	init_bloc;
+	init_block;
 }
-end_bloc(){
+end_snippet(){
 	pop EBP;
 }

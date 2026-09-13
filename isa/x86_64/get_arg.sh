@@ -2,10 +2,13 @@
 set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 
+#shellcheck disable=SC2119
 import_bash <<-EOF
 	add.sh
 	mov.sh
 EOF
+
+declare -xg ARGC_REG=rsp;
 #
 #
 # When we start a process the memory is something like:
@@ -66,7 +69,7 @@ EOF
 # - Use a loop with `lodsb` to compare bytes one at a time.
 # - Use `repe cmpsb` for block comparisons of strings in memory.
 
-ARCH_CONST_ARGUMENT_ADDRESS="_ARG_ADDR_ARG_ADDR_";
+declare -xg ARCH_CONST_ARGUMENT_ADDRESS="_ARG_ADDR_ARG_ADDR_";
 # changes rsi, rcx
 detect_argsize()
 {
@@ -109,7 +112,6 @@ detect_argsize()
 		#	dec $r_out; # because it counts the null byte
 			jump "$(xcnt<<<"$str_null_size_detection")";
 		});
-		fast_str_size_detection_size="$(xcnt<<<"$fast_str_size_detection")";
 		cmp $r_out 0; # no argument; ptr == NULL
 		jz "$(xcnt<<<"$fast_str_size_detection")"; #
 		printf "%s" "$fast_str_size_detection"; # this only works when we have a next value; that is why we jump over if zero.

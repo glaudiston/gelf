@@ -2,12 +2,12 @@
 set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 
+#shellcheck disable=SC2119
 import_bash <<-EOF
 	./../../types.sh
 	./../../logger/bash/logger.sh
 	./../../endianness.sh
 	./../../encoding.sh
-	./../../utils.sh
 	./registers.sh
 	./prefix.sh
 	./multi_syntax.sh
