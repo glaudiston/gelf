@@ -1,11 +1,17 @@
+#!/usr/bin/env bash
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../pragma_once/bash/import_bash.sh";
+
+#shellcheck disable=SC2119
 define_variable_increment()
 {
+	local deep=$1
+	local last_arg_idx=$2
 	local third_arg_idx=$((3 + deep-1));
-	local last_arg_idx="${#code_line_elements[@]}";
 	local symbol_id="";
 	local symbol_data="";
 	local symbol_value="";
 	local instr_bytes="";
+
 	for ((i=third_arg_idx; i<last_arg_idx; i++)); do
 		symbol_id="${code_line_elements[${i}]}";
 		symbol_data=$(get_b64_symbol_value "${symbol_id}" "${SNIPPETS}")

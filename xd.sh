@@ -1,4 +1,7 @@
 #!/bin/bash
+#!/usr/bin/env bash
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+import_bash ./endianness.sh
 xd(){
 	# we can use $- to check the current shell set opts
 	set -eumo pipefail;
@@ -20,3 +23,4 @@ xd(){
 		(( rec != 0 )) && break;
 	done
 }
+xdr()	{ xxd --ps -r; }

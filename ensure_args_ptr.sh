@@ -8,10 +8,14 @@ import_bash ./get_args_ptr.sh
 # snippet to store the memory address dinamically set by sys_mmap
 ensure_args_ptr()
 {
+	debug "ensure_args_ptr begin: $*"
 	local snippets="${1:-}";
+	local dyn_data_offset="$2";
+	local instr_offset=$3;
 	local args_ptr;
 	args_ptr=$(get_args_ptr "$snippets")
 	if [ "$args_ptr" != "" ]; then
+		debug "args_ptr not empty: return $args_ptr;"
 		return;
 	fi;
 	local snippet_type="${SYMBOL_TYPE_DYNAMIC}";
@@ -44,4 +48,6 @@ ensure_args_ptr()
 		"${snippet_usage_count}" \
 		"${snippet_return}" \
 		"${snippet_dependencies}";
+
+	debug "ensure_args_ptr done"
 }

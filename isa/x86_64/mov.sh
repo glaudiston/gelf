@@ -1,23 +1,23 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 
 #shellcheck disable=SC2119
 import_bash <<-EOF
-	./../../types.sh
-	./../../logger/bash/logger.sh
-	./../../endianness.sh
-	./../../encoding.sh
-	./registers.sh
-	./prefix.sh
-	./multi_syntax.sh
-	./mod_rm.sh
-	./bytecode.sh
-	./sib.sh
+	../../types.sh
+	../../logger/bash/logger.sh
+	../../endianness.sh
+	../../encoding.sh
+	registers.sh
+	prefix.sh
+	multi_syntax.sh
+	mod_rm.sh
+	bytecode.sh
+	sib.sh
 EOF
 
 MOV="$(( MODRM_MOD_DISPLACEMENT_32 ))";	# \x80 Move using memory as source (32-bit)
-MOVR="$(( MODRM_MOD_NO_EFFECTIVE_ADDRESS ))";	# \xc0 move between registers
+declare -xg MOVR="$(( MODRM_MOD_NO_EFFECTIVE_ADDRESS ))";	# \xc0 move between registers
 IMM="$(( 2#00111000 ))";
 
 # mov intel syntax

@@ -22,7 +22,6 @@ import_bash <<-EOF
 	isa/isa.sh
 	elf/index.sh
 	read_code_snippet.sh
-	parse_code_line_elements.sh
 	get_symbol_addr.sh
 	get_symbol_usages.sh
 	get_b64_symbol_value.sh
@@ -56,8 +55,6 @@ import_bash <<-EOF
 	is_function_call.sh
 	get_jmp_size.sh
 	define_variable_from_fn.sh
-	define_variable.sh
-	do_define.sh
 	parse_code_snippet.sh
 	define_code_snippet.sh
 	conditional_call.sh

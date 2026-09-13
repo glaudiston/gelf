@@ -14,12 +14,15 @@ EOF
 parse_code_snippet_instr(){
 	local dyn_data_offset="$1"
 	local static_data_size="$2";
+	local deep=$3
+	local code_snippet=$4;
 	local symbol_name='_init_';
 	local instr_bytes instr_len
 	instr_bytes=$(init_snippet);
 	instr_len=$(echo "$instr_bytes" | b64cnt);
 	local data_bytes="";
 	local data_len=0;
+	debug parse_code_snippet_instr
 	struct_parsed_snippet \
 		"INSTRUCTION" \
 		"${SYMBOL_TYPE_PROCEDURE} "\
@@ -33,15 +36,11 @@ parse_code_snippet_instr(){
 		"" \
 		"0";
 	instr_offset=$(( instr_offset + instr_len ));
-	snippet_inner_code="$(
-		echo "${code_snippet}" |
-		awk 'NR>2 {print prev}; {prev=$0};' |
-		base64 -w0
-	)";
 	local insideSnips="";
-	debug "snippet_inner_code:\n${snippet_inner_code}"
-	echo "${snippet_inner_code}" |
-		base64 -d | while read -r l; do
+	debug "code_snippet=[$code_snippet]"
+	echo "${code_snippet}" |
+		awk 'NR>2 {print prev}; {prev=$0};' |
+		while read -r l; do
 			debug "parse_code_snippet_instr: source line: deep 1; source: $l";
 			local parsedLine;
 			parsedLine=$(echo -n "$l" | parse_snippets "${ROUND}" "${PH_VADDR_V}" "${INSTR_TOTAL_SIZE}" "${static_data_size}" "$(echo -e "$SNIPPETS\n${insideSnips}\n")" "$deep")

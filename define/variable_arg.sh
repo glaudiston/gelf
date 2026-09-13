@@ -9,10 +9,12 @@ define_variable_arg()
 	local snippets="$1";
 	local sec_arg="$2"
 	local symbol_name="$3";
+	local symbol_data="$4";
+	local dyn_data_offset=$5;
+	local instr_offset=$6;
 	local a;
-	a=$(ensure_args_ptr "$snippets");
+	a=$(ensure_args_ptr "$snippets" "${dyn_data_offset}" "${instr_offset}");
 	echo "$a"; # print out the mmap snippet
-	exit 1
 	snippets=$({
 		echo -e "$snippets\n$a";
 	});

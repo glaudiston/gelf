@@ -12,7 +12,7 @@ get_b64_symbol_value()
 {
 	local symbol_name="$1";
 	local SNIPPETS=$2;
-	local input="ascii";
+	#local input="ascii";
 	local out="";
 	local outsize="";
 	# empty value
@@ -61,7 +61,7 @@ get_b64_symbol_value()
 		if is_system_function "${symbol_name}"; then
 			out=$(echo -n "$symbol_name" | base64 -w0);
 			outsize=$(echo -n "${out}" | b64cnt)
-			echo -n ${out},${outsize},${SYMBOL_TYPE_SYSCALL}
+			printf %s "${out},${outsize},${SYMBOL_TYPE_SYSCALL}"
 			return 1;
 		fi;
 		if is_internal_function "${symbol_name}"; then

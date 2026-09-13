@@ -1,6 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
 import_bash ./endianness.sh
+import_bash xd.sh
 encode_array_to_b64_csv() {
 	local IFS=$'\t'
 	local array=("$@")
@@ -28,8 +29,6 @@ decode_b64_csv_to_array() {
 }
 
 px()	{ echo -en "$(printEndianValue "$1" "$2")" | xd | tr -d '\n'; }
-xd()	{ xxd --ps; }
-xdr()	{ xxd --ps -r; }
 b64xd()	{ base64 -d | xd; }
 xcnt()	{ xdr | wc -c; }	# count binary bytes in a hex dump
 xd2esc(){ sed "s/\(..\)/\\\\x\1/g"; }

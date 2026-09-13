@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
 do_call(){
 	local third_elem="${code_line_elements[$(( 2 + deep-1 ))]:-}";
 	# internal function calls

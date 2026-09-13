@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 
-. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
-
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../pragma_once/bash/import_bash.sh";
+import_bash variable_increment.sh
 define_variable(){
 	local static_data_offset="$1";
 	local dyn_data_offset="$2";
 	local deep="$3";
 	local second_elem="$4";
+	local SNIPPETS="$5";
+	local instr_offset=$6;
 	# All variables, constants, macros are symbols and should be managed by a symbol table
 	# It should have name type, scope and memory address
 	# The compiler should updated that items in the first code read
@@ -50,7 +52,8 @@ define_variable(){
 	if [ "$sec_arg" == "+" ]; then # increment a variable
 	{
 		debug "def increment var";
-		define_variable_increment
+		local last_arg_idx="${#code_line_elements[@]}";
+		define_variable_increment "$deep" "$last_arg_idx"
 		return
 	}
 	fi;
@@ -59,7 +62,7 @@ define_variable(){
 		debug "capt arg into var";
 		dynamic_data_offset=$(get_current_dynamic_data_offset "${SNIPPETS}" "${CODE_LINE_B64}");
 		dyn_data_offset="$(( zero_data_offset + static_data_size + dynamic_data_offset))";
-		define_variable_arg "$SNIPPETS" "${sec_arg}" "${symbol_name}";
+		define_variable_arg "$SNIPPETS" "${sec_arg}" "${symbol_name}" "${symbol_data}" "${dyn_data_offset}" "$instr_offset";
 		return;
 	}
 	fi

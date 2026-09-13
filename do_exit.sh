@@ -1,3 +1,7 @@
+#!/usr/bin/env bash
+
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
 do_exit(){
 	local symbol_id="$third_elem";
 	local symbol_data=$(get_b64_symbol_value "${symbol_id}" "${SNIPPETS}");

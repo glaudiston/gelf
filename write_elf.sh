@@ -4,6 +4,7 @@ source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bas
 
 #shellcheck disable=SC2119
 import_bash <<-EOF
+	logger/bash/logger.sh
 	elf/get_section_headers_count.sh
 	parse_round.sh
 	elf/get_program_segment_headers.sh

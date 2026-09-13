@@ -36,7 +36,7 @@ parse_code_snippet(){
 		"0";
 	)";
 	SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
-	recursive_parse=$(parse_code_snippet_instr "${dyn_data_offset}" "${static_data_offset}");
+	recursive_parse=$(parse_code_snippet_instr "${dyn_data_offset}" "${static_data_offset}" "${deep}" "${code_snippet}");
 	SNIPPETS="$1";
 	instr_bytes=$(echo "$recursive_parse"  |
 		cut -d, -f"$SNIPPET_COLUMN_INSTR_BYTES"
@@ -67,7 +67,7 @@ parse_code_snippet(){
 	jump_bytecode_len=$(echo "$jump_bytecode" | b64cnt);
 	instr_offset=$(( instr_offset + jump_bytecode_len ));
 	SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
-	recursive_parse=$(parse_code_snippet_instr "${dyn_data_offset}" "${static_data_offset}"); # parse again with the correct instruction displacement because jump instr size can change over the snippet size
+	recursive_parse=$(parse_code_snippet_instr "${dyn_data_offset}" "${static_data_size}" "${deep}" "${code_snippet}"); # parse again with the correct instruction displacement because jump instr size can change over the snippet size
 	SNIPPETS="$1";
 	instr_bytes=$(echo "$recursive_parse"  |
 		cut -d, -f"$SNIPPET_COLUMN_INSTR_BYTES"
