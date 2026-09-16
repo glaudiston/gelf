@@ -71,7 +71,7 @@ test_op_ptrreg_reg() {
 	if [ "${got,,}" != "${expected,,}" ]; then
 		local given;
 		given="$1 [$2] $3";
-		err "$given" "$expected" "$got":
+		err "$given" "$expected" "$got";
 		return;
 	fi;
 	ok "$1 [$2] $3" "${got}";

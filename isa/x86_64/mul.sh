@@ -67,7 +67,7 @@ imul(){
 		{
 			prefix="$(prefix "$multiplier" "$multiplicand" "1" )"; # we are using complex opcode
 			opcode="0faf";
-			modrm="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS + (multiplicand << 3) + multiplier )) $SIZE_8BITS_1BYTE)";
+			modrm="$(modrm "$multiplicand" "$multiplier")";
 			printf "${prefix}${opcode}${modrm}"
 			return;
 		}
