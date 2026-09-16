@@ -1,4 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 
 # call procedure
 # Intel Ref: Table B-15.
@@ -12,12 +14,12 @@
 #  indirect 0100 10XB 0100 1000 1111 1111 : mod 011 r/m
 function call_procedure()
 {
-	local TARGET="$1";
-	local CURRENT="$2";
+	local target="$1";
+	local current="$2";
 	#if [[ $# -lt 3 ]]; then
 	#	backtrace >&2
 	#fi;
-	local ARGS_TYPE="${3-}";
+	local args_type="${3-}";
 	local retval_addr="${4-}";
 	local code="";
 	stack_mng=$({
@@ -26,44 +28,45 @@ function call_procedure()
 	});
 	stack_mng_size=$(xcnt<<<"$stack_mng")
 	printf %s "$stack_mng";
-	CURRENT=$(( CURRENT + stack_mng_size ));
-	if [[ "$ARGS_TYPE" == "$SYMBOL_TYPE_ARRAY" ]]; then
+	current=$(( current + stack_mng_size ));
+	if [[ "$args_type" == "$SYMBOL_TYPE_ARRAY" ]]; then
 		array_code="$(mov r15 16)"; # r15+rsp to ignore the return addr and the rbp when parsing args
 		code="${code}${array_code}";
 		array_code_size="$(xcnt<<<"$array_code")";
-		CURRENT=$((CURRENT + array_code_size)); # append current bytecode size
+		current=$((current + array_code_size)); # append current bytecode size
 		printf %s "$code";
 	fi;
 	# call procedure (in same segment)
 	# we don't have a short call in x64.
 	# direct has a 32bit displacement to receive the near relative address
 
-	debug "calling: TARGET:[$TARGET], CURRENT:[${CURRENT}]"
-	local OPCODE_SIZE=1;
-	local DISPLACEMENT_BITS=32; # 4 bytes
-	local CALL_NEAR_SIZE=$(( OPCODE_SIZE + DISPLACEMENT_BITS / 8 )); # 5 bytes
-	local RELATIVE=$(( TARGET - CURRENT - CALL_NEAR_SIZE ));
-	if [ "$(( (RELATIVE >= - ( 1 << ( DISPLACEMENT_BITS -1 ) )) && (RELATIVE <= ( 1 << ( DISPLACEMENT_BITS -1) ) -1) ))" -eq 1 ]; then
-		local OPCODE_CALL_NEAR="e8"; #direct call with 32bit displacement
-		local NEAR_ADDR_V="$(px $RELATIVE $SIZE_32BITS_4BYTES)"; # call addr
-		printf %s "${OPCODE_CALL_NEAR}${NEAR_ADDR_V}";
+	debug "calling: target:[$target], current:[${current}]"
+	local opcode_size=1;
+	local displacement_bits=32; # 4 bytes
+	local call_near_size=$(( opcode_size + displacement_bits / 8 )); # 5 bytes
+	local relative=$(( target - current - call_near_size ));
+	if [ "$(( (relative >= - ( 1 << ( displacement_bits -1 ) )) && (relative <= ( 1 << ( displacement_bits -1) ) -1) ))" -eq 1 ]; then
+		local opcode_call_near="e8"; #direct call with 32bit displacement
+		local near_addr_v;
+		near_addr_v="$(px "$relative" "$SIZE_32BITS_4BYTES")"; # call addr
+		printf %s "${opcode_call_near}${near_addr_v}";
 		if [ "$retval_addr" != "" ]; then
 			#mov "(rdi)" rdi;
 			mov "[$retval_addr]" rdi;
 		fi;
 		pop rbp;
-		debug "jump using call near to $NEAR_ADDR_V"
+		debug "jump using call near to $near_addr_v"
 		return;
 	fi;
-	error "call not implemented for this address size: CURRENT: $CURRENT, TARGET: $TARGET, RELATIVE: $RELATIVE";
+	error "call not implemented for this address size: current: $current, target: $target, relative: $relative";
 
-	FAR_CALL="9a";
-	local modrm_opcode;
-	modrm_opcode="$(one_byte_op_map_idx sub)"
-	MODRM="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS | modrm_opcode | rsp )) "$SIZE_8BITS_1BYTE")";
-	addr="$(( 16#000100b8 ))"
+	#FAR_CALL="9a";
+	#local modrm_opcode;
+	#modrm_opcode="$(one_byte_op_map_idx sub)"
+	#MODRM="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS | modrm_opcode | rsp )) "$SIZE_8BITS_1BYTE")";
+	#addr="$(( 16#000100b8 ))"
 	BYTES="e8${CALL_ADDR}";
-	printf "${BYTES}";
+	printf %s "${BYTES}";
 	if [ "$retval_addr" != "" ]; then
 		#mov "(rdi)" rdi;
 		mov "[$retval_addr]" rdi;

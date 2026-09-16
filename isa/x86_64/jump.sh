@@ -156,13 +156,20 @@ jump_if_equal(){
 #   It will select the correct approach for each context based on the JMP alternatives
 function jump()
 {
-	local TARGET_ADDR="$1";
-	local CURRENT_ADDR="${2-0}";
-	local relative=$(( TARGET_ADDR - CURRENT_ADDR ))
-	# debug "jump: TARGET_ADDR:[$(printf %x $TARGET_ADDR)], CURRENT_ADDR:[$( printf %x ${TARGET_ADDR})]"
-	local OPCODE_SIZE=1;
-	local DISPLACEMENT_BITS=32; # 4 bytes
-	local JUMP_NEAR_SIZE=$(( OPCODE_SIZE + DISPLACEMENT_BITS / 8 )); # 5 bytes
+	#local OPCODE_SIZE=1;
+	#local DISPLACEMENT_BITS=32; # 4 bytes
+	local target_addr current_addr relative;
+	(( 
+		target_addr=$1, 
+		current_addr=${2-0},
+		relative=target_addr-current_addr,
+	1 ));
+	debug "jump: target_addr:[$(printf %x $target_addr)], current_addr:[$( printf %x ${target_addr})]"
+	if [[ "$relative" -eq -48 ]]; then
+		debug "$(backtrace)"
+	fi;
+	#local JUMP_NEAR_SIZE;
+	#JUMP_NEAR_SIZE=$(( OPCODE_SIZE + DISPLACEMENT_BITS / 8 )); # 5 bytes
 	jump_relative $relative
 }
 
@@ -185,7 +192,8 @@ function bytecode_jump_short()
 		return;
 	fi;
 	# debug jump short relative $relative
-	local RADDR_V="$(px "$relative" $SIZE_8BITS_1BYTE )";
+	local RADDR_V;
+	RADDR_V="$(px "$relative" "$SIZE_8BITS_1BYTE" )";
 	# debug jump short to RADDR_V=[$( echo -n "$RADDR_V" | xxd)]
 	code="${code}${JMP_V1}${RADDR_V}";
 	echo -n "${code}";
@@ -195,7 +203,8 @@ function bytecode_jump_short()
 jump_relative(){
 	local relative=$1;
 	local CODE="";
-	local short_jump_response=$(bytecode_jump_short "${relative}")
+	local short_jump_response;
+	short_jump_response=$(bytecode_jump_short "${relative}")
 	if [ "$(echo -n "${short_jump_response}" | xcnt)" -gt 0 ];then
 		echo -n "${short_jump_response}";
 		return;
@@ -203,7 +212,8 @@ jump_relative(){
 	#bytecode_jump_near
 	if [ "$(( (relative >= - ( 1 << 31 )) && (relative <= ( 1 << 31 ) -1) ))" -eq 1 ]; then
 		# jump near
-		local RADDR_V="$(px "${relative}" $SIZE_32BITS_4BYTES)";
+		local RADDR_V;
+		RADDR_V="$(px "${relative}" "$SIZE_32BITS_4BYTES")";
 		# debug "jump near relative ( $relative, $RADDR_V )";
 		CODE="${CODE}${JMP_V4}${RADDR_V}";
 		echo -en "${CODE}";
