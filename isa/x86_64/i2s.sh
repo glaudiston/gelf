@@ -6,6 +6,7 @@ import_bash <<-EOF
 	./mul.sh
 	./add.sh
 	./cmp.sh
+	./sub.sh
 	../../internal_functions.sh
 EOF
 
@@ -93,7 +94,9 @@ i2s(){
 		local dec_power_code;
 		dec_power_code="$({
 			# This will run at bottom
-			printf "%s" "$(sub rax "$(px "$power10_addr" "$SIZE_32BITS_4BYTES")")";
+			# sub rax, [power10_addr + rdx*8]; the sub() function does not handle
+			# memory operands, so use the ready bytecode constant like master does;
+			printf "%s" "${SUB_ADDR4_rax_rax}$(px "$power10_addr" "$SIZE_32BITS_4BYTES")";
 			inc rcx;
 		})";
 		local loopcode;

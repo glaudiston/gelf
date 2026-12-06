@@ -18,7 +18,7 @@ EOF
 #    80H /n: SUB with immediate data and 8-bit operands.
 #    81H /n: SUB with immediate data and 16-bit or 32-bit operands.
 #    83H /n: SUB with immediate data and sign-extended 8-bit or 32-bit operands.
-#SUB_ADDR4_rax_rax="482b04d5";
+SUB_ADDR4_rax_rax="482b04d5"; # 48 2b 04 d5: sub rax, [disp32 + rdx*8] (SIB memory operand)
 SUB_rsi_rdx="$(prefix rsi rdx | xd2esc)\x29\xf2";
 sub(){
 	local minuend="$1";

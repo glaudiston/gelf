@@ -538,7 +538,8 @@ test_ilog10(){
 	for n in $numbers_to_test; do
 		echo -n "n=$n..." #| tee /dev/stderr;
 		local l=$(echo "scale=18; l($n)/l(10)" | bc -l | sed 's/^[.].*/0/; s/[.].*//');
-		local o=$(run_test $n);
+		local o;
+		o=$(run_test $n); # no "local o=$(...)": local masks the exit code of the command substitution
 		expect $? $l #| tee /dev/stderr;
 	done;
 }
@@ -546,22 +547,27 @@ test_ilog10(){
 test_read_byte(){
 	compile_test <samples/read_byte.gg
 	local rnd=$(( RANDOM % 10 ))
-	local o=$(echo -n "$rnd" | run_test)
+	local o;
+	o=$(echo -n "$rnd" | run_test); # no "local o=$(...)": local masks the exit code of the command substitution
 	expect $? 0 "$o" "$rnd"
 }
 
 test_read_line(){
 	local text=$(. ./xd.sh; for i in {1..10}; do head -c 10 /dev/random | xd; echo; done;);
 	compile_test <samples/read_line.gg;
-	local o=$(echo "$text" | run_test);
-	local eo=$(echo "$text" | head -1);
+	local o;
+	local eo;
+	eo=$(echo "$text" | head -1);
+	o=$(echo "$text" | run_test); # last command before "expect $?" must not be a "local X=$(...)": local masks the exit code
 	expect $? 0 "$eo" "$o"
 }
 
 test_bootstrap(){
 	compile_test <samples/bootstrap.gg
-	local o=$(run_test samples/exit_42.gg| md5sum);
-	local eo=$(echo "86fd3b3d07e6b8be241419434ff96d83  -"); # cat tests/test_sys_exit_code | md5sum
+	local o;
+	local eo;
+	eo="86fd3b3d07e6b8be241419434ff96d83  -"; # cat tests/test_sys_exit_code | md5sum
+	o=$(run_test samples/exit_42.gg | md5sum); # last command before "expect $?" must not be a "local X=$(...)": local masks the exit code
 	expect $? 0 "$eo" "$o";
 }
 

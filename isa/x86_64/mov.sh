@@ -77,8 +77,15 @@ mov(){
 		if is_register "$v2"; then
 		{
 			local prefix opcode modrm;
-			prefix="$(prefix "$v1" "$v2")";
-			opcode="89";
+			if is_8bit_register "$v1" && is_8bit_register "$v2"; then
+				# 8-bit reg to reg move: MOV r/m8, r8 (opcode 88);
+				# REX 0x40 is required to reach sil/dil/spl/bpl (and harmless otherwise);
+				prefix="40";
+				opcode="88";
+			else
+				prefix="$(prefix "$v1" "$v2")";
+				opcode="89";
+			fi;
 			modrm="$(px $(( MODRM_MOD_NO_EFFECTIVE_ADDRESS | (v2 << 3) | v1 )) "$SIZE_8BITS_1BYTE")";
 			local code="${prefix}${opcode}${modrm}";
 			printf "%s" "$code"
