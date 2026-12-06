@@ -75,7 +75,7 @@ parse_code_snippet(){
 	SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
 	if (( "$jump_bytecode_len" != default_jump_size )); then
 		debug "the jump size is ${jump_bytecode_len}"
-		recursive_parse=$(parse_code_snippet_instr "${SNIPPETS}" "$((instr_offset + jump_bytecode_len))" "${dyn_data_offset}" "${static_data_size}" "${deep}" "${code_snippet}"); # parse again with the correct instruction displacement because jump instr size can change over the snippet size
+		recursive_parse=$(parse_code_snippet_instr "${INSTR_TOTAL_SIZE}" "${SNIPPETS}" "$((instr_offset + jump_bytecode_len))" "${dyn_data_offset}" "${static_data_size}" "${deep}" "${code_snippet}"); # parse again with the correct instruction displacement because jump instr size can change over the snippet size
 	fi;
 	SNIPPETS="$1";
 	instr_bytes=$(echo "$recursive_parse"  |
