@@ -282,7 +282,7 @@ function get_read_size()
 {
 	debug get_read_size
 	local stat_addr="$1";
-	local target_register="$2";
+	local target_register="${2:-}"; # optional; was "$2" which aborted under set -u when called with one arg
 	local st_size=$((16#30)); # in the stuct stat the offset 0x30 is where we have the file size;
 	mov rsi $(( stat_addr + st_size ));
 	mov rsi [rsi];

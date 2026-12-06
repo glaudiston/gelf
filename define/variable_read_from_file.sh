@@ -34,7 +34,18 @@ define_variable_read_from_file()
 	# 3.a. in normal files, allocate memory with mmap using the fd.
 	# 3.b. in case of virtual file like pipes or nodes(/proc/...) we can't map directly, but we still need to have a memory space to read the data in, so the fstat is still necessary. We should then use the sys_read to copy the data into memory.
 	# 4. So we can access the data directly using memory addresses.
-	local read_code="$(read_file "${symbol_type}" "${stat_addr}" "${data_offset}" | xd2b64)";
+	# The read sequence: get st_size into rsi (pagesize fallback for virtual
+	# files), mmap the fd (sys_mmap already retries with an anon mapping +
+	# sys_read for files that cannot be mmap'd, e.g. pipes and /proc nodes),
+	# then store the resulting data address (rax) at [data_offset] so that
+	# consumers resolving this symbol dereference the slot and get the buffer.
+	local read_code;
+	read_code="$(
+		get_read_size "${stat_addr}"
+		sys_mmap "rsi" "r8" "${data_offset}"
+		mov "[${data_offset}]" rax
+	)";
+	read_code="$(echo -n "${read_code}" | xd2b64)";
 	# it should return the bytecode, the size
 	#fd="$(set_symbol_value "${symbol_value} fd" "${SYS_OPEN}")";
 	# We should create a new dynamic symbol to have the file descriptor number
