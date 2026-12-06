@@ -12,16 +12,19 @@ import_bash <<-EOF
 EOF
 
 parse_code_snippet_instr(){
-	local dyn_data_offset="$1"
-	local static_data_size="$2";
-	local deep=$3
-	local code_snippet=$4;
-	local symbol_name='_init_';
-	local instr_bytes instr_len
+	local \
+		INSTR_TOTAL_SIZE=$1 \
+		SNIPPETS=$2 \
+		instr_offset=$3 \
+		dyn_data_offset="$4" \
+		static_data_size="$5" \
+		deep=$6 \
+		code_snippet=$7 \
+		symbol_name='_init_' \
+		instr_bytes instr_len \
+		data_bytes="" data_len=0;
 	instr_bytes=$(init_snippet);
 	instr_len=$(echo "$instr_bytes" | b64cnt);
-	local data_bytes="";
-	local data_len=0;
 	debug parse_code_snippet_instr
 	struct_parsed_snippet \
 		"INSTRUCTION" \

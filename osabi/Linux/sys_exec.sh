@@ -46,8 +46,8 @@ function system_call_exec()
 			fi;
 			mov "[$(( PTR_ARGS + i*8 ))]" rax;
 		}; done
-		xor rax rax;
-		mov "[$(( PTR_ARGS + ${#args[@]} * 8 ))]" rax;
+		#xor rax rax;
+		#mov rax "[$(( PTR_ARGS + ${#args[@]} * 8 ))]";
 		mov rdi "${args[0]}";
 		if [ "${static_map[0]}" == 0 ]; then # it's a dynamic command, resolve it
 			mov rdi [rdi];

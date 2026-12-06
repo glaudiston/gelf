@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh"
-source ./struct_parsed_snippet.sh
+import_bash ./struct_parsed_snippet.sh
+import_bash ./get_zero_data_offset.sh
 
 create_internal_i2s_snippet()
 {

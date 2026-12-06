@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+import_bash ./get_zero_data_offset.sh
+
 create_internal_s2i_snippet()
 {
 	local symbol_name="$1";

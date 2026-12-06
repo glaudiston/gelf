@@ -13,7 +13,7 @@ EOF
 # and without it I will be reading the next line outside the function.
 
 insnip=false;
-read_code_snippet()
+sys.read()
 {
 	#local deep="$1"
 	local code_line;

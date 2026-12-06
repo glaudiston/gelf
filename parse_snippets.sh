@@ -43,6 +43,7 @@ parse_snippets()
 	# SNIPPETS=$(echo "$SNIPPETS"; ensure_args_ptr $SNIPPETS);
 	echo "${CODE_INPUT}" | while read -r CODE_LINE;
 	do
+	{
 		RESULT=$(parse_snippet "${ROUND}" "${PH_VADDR_V}" "${INSTR_TOTAL_SIZE}" "${static_data_size}" "${CODE_LINE}" "${SNIPPETS}" "${deep}");
 		if [ "${#SNIPPETS}" -gt 0 ]; then
 			SNIPPETS="$(echo -e "${SNIPPETS}\n$RESULT")";
@@ -53,6 +54,7 @@ parse_snippets()
 		#inner_source_lines=$(echo "$RESULT" | cut -d, -f5);
 		# TODO we can deduce the source line number by the snippets
 		echo "$RESULT";
+	}
 	done;
 }
 

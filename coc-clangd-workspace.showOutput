@@ -1,0 +1,31 @@
+[Stderr - 10:45:00] I[10:45:00.591] clangd version 22.1.6
+[Stderr - 10:45:00] I[10:45:00.591] Features: linux
+[Stderr - 10:45:00] I[10:45:00.591] PID: 1052155
+[Stderr - 10:45:00] I[10:45:00.591] Working directory: /home/glaudiston/src/gelf
+[Stderr - 10:45:00] I[10:45:00.591] argv[0]: /usr/bin/clangd
+[Stderr - 10:45:00] I[10:45:00.591] Starting LSP over stdin/stdout
+[Stderr - 10:45:00] I[10:45:00.591] <-- initialize(0)
+[Stderr - 10:45:00] I[10:45:00.592] --> reply:initialize(0) 0 ms
+[Stderr - 10:45:00] I[10:45:00.600] <-- initialized
+[Stderr - 10:45:00] I[10:45:00.602] <-- textDocument/didOpen
+[Stderr - 10:45:00] I[10:45:00.602] Loading config file at /home/glaudiston/src/gelf/.clangd
+[Stderr - 10:45:00] I[10:45:00.603] --> textDocument/publishDiagnostics
+[Stderr - 10:45:00] I[10:45:00.603] Failed to find compilation database for /home/glaudiston/src/gelf/bash_extension.c
+[Stderr - 10:45:00] I[10:45:00.603] ASTWorker building file /home/glaudiston/src/gelf/bash_extension.c version 1 with command clangd fallback
+[Stderr - 10:45:00] [/home/glaudiston/src/gelf]
+[Stderr - 10:45:00] /usr/bin/clang -I/usr/include/bash -I/usr/include/bash/include -I/usr/include/bash/builtins -I/usr/lib/bash "-I ." -resource-dir=/usr/lib/clang/22 -- /home/glaudiston/src/gelf/bash_extension.c
+[Stderr - 10:45:00] I[10:45:00.603] --> textDocument/clangd.fileStatus
+[Stderr - 10:45:00] I[10:45:00.628] Built preamble of size 1175952 for file /home/glaudiston/src/gelf/bash_extension.c version 1 in 0.02 seconds
+[Stderr - 10:45:00] I[10:45:00.629] --> workspace/semanticTokens/refresh(0)
+[Stderr - 10:45:00] I[10:45:00.629] Indexing c17 standard library in the context of /home/glaudiston/src/gelf/bash_extension.c
+[Stderr - 10:45:00] I[10:45:00.629] <-- reply(0)
+[Stderr - 10:45:00] I[10:45:00.634] --> textDocument/publishDiagnostics
+[Stderr - 10:45:00] I[10:45:00.634] --> textDocument/clangd.fileStatus
+[Stderr - 10:45:00] I[10:45:00.652] Indexed c17 standard library: 2983 symbols, 12 filtered
+[Stderr - 10:45:00] I[10:45:00.803] <-- textDocument/documentLink(1)
+[Stderr - 10:45:00] I[10:45:00.803] --> reply:textDocument/documentLink(1) 0 ms
+[Stderr - 10:45:00] I[10:45:00.803] --> textDocument/clangd.fileStatus
+[Stderr - 10:45:00] I[10:45:00.856] <-- textDocument/inlayHint(2)
+[Stderr - 10:45:00] I[10:45:00.856] --> reply:textDocument/inlayHint(2) 0 ms
+[Stderr - 10:45:00] I[10:45:00.856] --> textDocument/clangd.fileStatus
+

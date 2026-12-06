@@ -142,5 +142,5 @@ i2s(){
 	# code "after_loop"
 	mov rdi "$str_addr";
 	ret;
-	debug "i2s code end: $(backtrace)"
+	# debug "i2s code end: $(backtrace)"
 }

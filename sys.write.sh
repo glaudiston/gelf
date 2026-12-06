@@ -3,7 +3,8 @@
 
 import_bash struct_parsed_snippet.sh
 
-snippet_write()
+# sys.write code
+sys.write()
 {
 	local WRITE_OUTPUT_ELEM=2;
 	local WRITE_DATA_ELEM=3;

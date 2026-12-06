@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+
+import_bash ./sys.write.sh
+
 do_call(){
 	local third_elem="${code_line_elements[$(( 2 + deep-1 ))]:-}";
 	# internal function calls
@@ -21,9 +24,9 @@ do_call(){
 		return;
 	fi;
 	# system calls related code
-	if [[ "$second_elem" == sys_write ]]; then
+	if [[ "$second_elem" == sys.write || "$second_elem" == sys_write ]]; then
 	{
-		snippet_write;
+		sys.write;
 		return;
 	}
 	fi;

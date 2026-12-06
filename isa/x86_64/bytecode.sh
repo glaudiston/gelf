@@ -3,7 +3,7 @@ set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 import_bash <<-EOF
 	../../types.sh
-	../../osabi/linux/system_call_linux_x86.sh
+	../../osabi/Linux/system_call_linux_x86_64.sh
 	./registers.sh
 	./call_procedure.sh
 	./ret.sh
@@ -17,7 +17,6 @@ import_bash <<-EOF
 	./concat_symbols.sh
 	./detect_string_length.sh
 	./div10.sh
-	./get_arg.sh
 	./i2s.sh
 	./ilog10.sh
 	./jump.sh
@@ -31,12 +30,6 @@ import_bash <<-EOF
 	./s2i.sh
 	./stack.sh
 	./sub.sh
-	./sys_exec.sh
-	./sys_fstat.sh
-	./sys_geteuid.sh
-	./sys_open.sh
-	./sys_read.sh
-	./sys_write.sh
 	./syscall.sh
 EOF
 

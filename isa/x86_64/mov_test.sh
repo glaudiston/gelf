@@ -2,7 +2,10 @@
 set -euo pipefail
 
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
-import_bash ./test_asm.sh;
+import_bash <<-EOF
+	./test_asm.sh
+	./bytecode.sh
+EOF
 
 set_r2()
 {

@@ -1,0 +1,17 @@
+#!/bin/bash
+rbx=$1
+rdx=$(echo "scale=9;l($rbx)/l(10)" | bc -l | sed 's/[.].*//; s/^$/0/');
+while true; do
+{
+	if [ $rbx -lt $(( 10 ** rdx )) ]; then
+		out=${out}$( printf %02x $(( 16#30 + $rcx )) )
+		rdx=$((rdx-1));
+		[ $rdx -lt 0 ] && break;
+		rcx=0
+		continue;
+	fi;
+	rbx=$((rbx - 10 ** rdx));
+	rcx=$((rcx+1));
+}
+done
+echo -n "$out" | xxd --ps -r

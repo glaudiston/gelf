@@ -2,8 +2,12 @@
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
 
-import_bash parse_code_line_elements.sh
-import_bash define/do_define.sh
+import_bash <<-EOF
+	./parse_code_line_elements.sh
+	./define/do_define.sh
+	./get_zero_data_offset.sh
+EOF
+
 # parse_snippet given a source code snippet echoes snippet struct to stdout
 # allowing a pipeline to read a full instruction or snippet at time;
 # it should return a code snippet
@@ -25,7 +29,7 @@ parse_snippet()
 	local first_elem="${code_line_elements[$(( 0 + deep-1 ))]}";
 	local second_elem="${code_line_elements[$(( 1 + deep-1 ))]:-}";
 	debug "first_elem[$first_elem]; second_elem[$second_elem]"
-	local CODE_LINE_XXD="$( echo -n "${CODE_LINE}" | xxd --ps)";
+	local CODE_LINE_XXD=$( echo -n "${CODE_LINE}" | xxd --ps);
 	local CODE_LINE_B64=$( echo -n "${CODE_LINE}" | base64 -w0);
 	local previous_snippet=$( echo "${SNIPPETS}" | tail -1 );
 	local instr_offset;
@@ -41,7 +45,7 @@ parse_snippet()
 	local dynamic_data_offset;
 	dynamic_data_offset=$(get_current_dynamic_data_offset "${SNIPPETS}" "${CODE_LINE_B64}");
 	local dyn_data_offset="$(( zero_data_offset + static_data_size + dynamic_data_offset))";
-	debug "zero_data_offset=[$(printf 0x%x "$zero_data_offset")]; static_data_offset=[$(printf 0x%x $static_data_offset)] static_data_size=[$(printf "%i 0x%x" $static_data_size $static_data_size)] dynamic_data_offset=[$(printf 0x%x $dyn_data_offset)]"
+	debug "INSTR_TOTAL_SIZE=[$INSTR_TOTAL_SIZE] zero_data_offset=[$(printf 0x%x "$zero_data_offset")]; static_data_offset=[$(printf 0x%x $static_data_offset)] static_data_size=[$(printf "%i 0x%x" $static_data_size $static_data_size)] dynamic_data_offset=[$(printf 0x%x $dyn_data_offset)]"
 	debug "first_elem=$first_elem; second_elem=$second_elem;"
 
 	if [ "$CODE_LINE" == "" ]; then
@@ -58,7 +62,7 @@ parse_snippet()
 	fi;
 	if [[ "$first_elem" == : ]]; then
 	{
-		do_define "${static_data_offset}" "${dyn_data_offset}" "${deep}" "${second_elem}" "$SNIPPETS" "${instr_offset}";
+		do_define "${INSTR_TOTAL_SIZE}" "${static_data_offset}" "${dyn_data_offset}" "${deep}" "${second_elem}" "$SNIPPETS" "${instr_offset}";
 		return
 	}
 	fi;

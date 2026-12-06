@@ -4,6 +4,7 @@ define_variable_from_fn(){
 	local -n _SNIPPETS=$1;
 	local -n _deep=$2;
 	local -n _code_line_elements=$3
+	local dyn_data_offset=$4
 	local target="${_code_line_elements[$(( 3 + _deep-1 ))]}";
 	local retval_addr;
 	retval_addr="${dyn_data_offset}";
@@ -40,7 +41,7 @@ define_variable_from_fn(){
 		target_fn_data="$(echo "$_SNIPPETS" | grep "PROCEDURE_TABLE,[^,]*,${target_fn},")";
 		local target_addr;
 		target_addr=$(echo "$target_fn_data" | cut -d, -f"${SNIPPET_COLUMN_INSTR_OFFSET}");
-		if [[ "$target_addr" == "" ]]; then
+		if ! is_internal_function "$target_fn" && [[ "$target_addr" == "" ]]; then
 			error "unable to recover the target address for the target fn [$target_fn]";
 		fi;
 		#data_len=$(echo $target_fn_data | cut -d, -f${SNIPPET_COLUMN_DATA_LEN});

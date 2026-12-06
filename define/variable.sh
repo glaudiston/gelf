@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../pragma_once/bash/import_bash.sh";
-import_bash variable_increment.sh
+import_bash <<-EOF
+	./variable_increment.sh
+	../get_zero_data_offset.sh
+	../get_static_data_size.sh
+	../define_variable_from_fn.sh
+	./variable_from_exec.sh
+EOF
+
 define_variable(){
 	local static_data_offset="$1";
 	local dyn_data_offset="$2";
@@ -60,8 +67,6 @@ define_variable(){
 	if [[ "$sec_arg" =~ ^@[0-9]*$ ]]; then # capture the argument into variable
 	{
 		debug "capt arg into var";
-		dynamic_data_offset=$(get_current_dynamic_data_offset "${SNIPPETS}" "${CODE_LINE_B64}");
-		dyn_data_offset="$(( zero_data_offset + static_data_size + dynamic_data_offset))";
 		define_variable_arg "$SNIPPETS" "${sec_arg}" "${symbol_name}" "${symbol_data}" "${dyn_data_offset}" "$instr_offset";
 		return;
 	}
@@ -100,7 +105,7 @@ define_variable(){
 		local array_symbol="${code_line_elements[$((3 + deep - 1))]}";
 		if is_function_call "$array_symbol" "${SNIPPETS}"; then
 			debug "call function $array_symbol"
-			define_variable_from_fn SNIPPETS deep code_line_elements;
+			define_variable_from_fn SNIPPETS deep code_line_elements $dyn_data_offset;
 		else
 			debug "exec external command $array_symbol"
 			define_variable_from_exec;

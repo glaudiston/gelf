@@ -99,4 +99,8 @@ run_all(){
 	done
 	summarize "$test_count" "$OUT_TEXT";
 }
+
+kill_stuck(){
+	pkill -f ./tests/
+}
 run_all "${@}";

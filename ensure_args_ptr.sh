@@ -8,7 +8,7 @@ import_bash ./get_args_ptr.sh
 # snippet to store the memory address dinamically set by sys_mmap
 ensure_args_ptr()
 {
-	debug "ensure_args_ptr begin: $*"
+	debug "ensure_args_ptr begin: $0 $1 $2 $3"
 	local snippets="${1:-}";
 	local dyn_data_offset="$2";
 	local instr_offset=$3;
@@ -23,12 +23,13 @@ ensure_args_ptr()
 	local data_offset;
 	data_offset="${dyn_data_offset}";
 	local instr_bytes;
-	instr_bytes="$(sys_mmap $PAGESIZE "" "$data_offset"|xd2b64)";
+	instr_bytes="$(sys_mmap "$PAGESIZE" "" "$data_offset"|xd2b64)";
 	local instr_size;
-	instr_size="$(echo $instr_bytes | b64cnt)"
+	instr_size="$(echo "$instr_bytes" | b64cnt)"
 	local data_bytes="";
 	local data_bytes_len="8";
-	local snippet_outer_code_b64="$(echo -n "builtin..args_mmap" | base64 -w0)";
+	local snippet_outer_code_b64;
+	snippet_outer_code_b64="$(echo -n "builtin..args_mmap" | base64 -w0)";
 	local snippet_source_lines_count="0";
 	local snippet_usage_count="0";
 	local snippet_return="";

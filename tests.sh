@@ -551,7 +551,7 @@ test_read_byte(){
 }
 
 test_read_line(){
-	local text=$(cat /dev/random | xd | head);
+	local text=$(. ./xd.sh; for i in {1..10}; do head -c 10 /dev/random | xd; echo; done;);
 	compile_test <samples/read_line.gg;
 	local o=$(echo "$text" | run_test);
 	local eo=$(echo "$text" | head -1);

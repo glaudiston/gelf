@@ -21,7 +21,6 @@ import_bash <<-EOF
 	address.sh
 	isa/isa.sh
 	elf/index.sh
-	read_code_snippet.sh
 	get_symbol_addr.sh
 	get_symbol_usages.sh
 	get_b64_symbol_value.sh
@@ -36,7 +35,6 @@ import_bash <<-EOF
 	get_snippets_until_line.sh
 	get_snippets_until_symbol.sh
 	is_static_data_snippet.sh
-	get_zero_data_offset.sh
 	get_current_static_data_displacement.sh
 	get_current_dynamic_data_offset.sh
 	get_sym_dyn_data_size.sh
@@ -55,11 +53,8 @@ import_bash <<-EOF
 	is_function_call.sh
 	get_jmp_size.sh
 	define_variable_from_fn.sh
-	parse_code_snippet.sh
-	define_code_snippet.sh
 	conditional_call.sh
 	get_instr_offset.sh
-	snippet_write.sh
 	do_call.sh
 	do_exec.sh
 	direct_bytecode.sh

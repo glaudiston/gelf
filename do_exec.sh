@@ -1,3 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/pragma_once/bash/import_bash.sh";
+import_bash "./osabi/$(uname -s)/osabi.sh"
+
 do_exec(){
 	# TODO for now positional args are good enough, but the correct is to have args and env as an array each;
 	local args=( );

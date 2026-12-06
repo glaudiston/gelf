@@ -11,6 +11,7 @@ import_bash <<-EOF
 	get_ph_vaddr_v.sh
 	elf_fn.sh
 	isa/isa.sh
+	osabi/$(uname -s)/osabi.sh
 EOF
 
 write_elf()

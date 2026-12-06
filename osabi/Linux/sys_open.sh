@@ -1,6 +1,6 @@
 #!/bin/bash
-. $(dirname $(realpath $BASH_SOURCE))/mov.sh
-. $(dirname $(realpath $BASH_SOURCE))/syscall.sh
+# NOTE: mov/syscall ISA helpers are loaded by the ISA layer (isa/<arch>/bytecode.sh),
+# which imports this osabi file; they are resolved at call time.
 function sys_open()
 {
 	local filename="$1"

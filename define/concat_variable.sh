@@ -4,8 +4,10 @@ define_concat_variable(){
 	local static_value="";
 	local instr_bytes="";
 	local data_addr=""; # target concatenated data_addr
+	local concat_idx=0; # 1-based counter; concat_symbol_instr emits setup block when idx==1
 	for (( i=deep+1; i < ${#code_line_elements[@]}; i++ ));
 	do
+		concat_idx="$(( concat_idx + 1 ))";
 		local symbol_name=$(echo -n "${code_line_elements[$i]}");
 		debug "concat_variable: symbol_name: $symbol_name";
 		local symbol_data=$(get_b64_symbol_value "${symbol_name}" "${SNIPPETS}" )
@@ -16,10 +18,10 @@ define_concat_variable(){
 		local sym_dyn_data_size=$(get_sym_dyn_data_size "${symbol_name}" "${SNIPPETS}")
 		if [ "${symbol_type}" == "${SYMBOL_TYPE_STATIC}" ]; then
 			static_value="$( echo "${static_value}${symbol_value}" | base64 -d | base64 -w0 )";
-			instr_bytes="${instr_bytes}$(concat_symbol_instr "${symbol_addr}" "${dyn_data_offset}" "${symbol_len}" "$i" | xd2b64)";
+			instr_bytes="${instr_bytes}$(concat_symbol_instr "${symbol_addr}" "${dyn_data_offset}" "${symbol_len}" "$concat_idx" | xd2b64)";
 		else
 			dyn_args="$(( dyn_args + 1 ))";
-			instr_bytes="${instr_bytes}$(concat_symbol_instr "$(( symbol_addr ))" "${dyn_data_offset}" "-1" "$i" | xd2b64)";
+			instr_bytes="${instr_bytes}$(concat_symbol_instr "$(( symbol_addr ))" "${dyn_data_offset}" "-1" "$concat_idx" | xd2b64)";
 		fi;
 	done;
 	# if all arguments are static, we can merge them at build time

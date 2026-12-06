@@ -20,7 +20,7 @@ cmp(){
 	local mod_rm="";
 	local code="";
 	code="${code}$(prefix "$v1" "$v2")";
-	debug "cmp $*..."
+	debug "cmp $1 $2..."
 	if is_8bit_register "$v1"; then
 	{
 		opcode="38";

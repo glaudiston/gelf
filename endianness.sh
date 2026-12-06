@@ -28,11 +28,13 @@ function printLittleEndian(){
 	if [[ "$SIZE" == "" ]]; then
 		error empty size, using default 64 bits
 	fi;
-	printBigEndian "$VALUE" "$SIZE" |
-		tr '\\' '\n' |
-		tac |
-		tr '\n' '\\' |
-		sed 's/^\(.*\)\\\\$/\\\1/'
+	local lines=()
+	mapfile -t lines < <(printBigEndian "$VALUE" "$SIZE" | tr '\\' '\n')
+	local out=""
+	for (( i=${#lines[@]}-1; i>=0; i-- )); do
+		out+="${lines[i]}\\"
+	done
+	printf "%s" "$out" | sed 's/^\(.*\)\\\\$/\\\1/'
 }
 
 function printEndianValue(){

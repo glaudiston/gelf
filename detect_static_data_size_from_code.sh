@@ -5,7 +5,7 @@ detect_static_data_size_from_code()
 {
 	local static_data_size;
 	static_data_size=$(
-		local c=0;
+		#local c=0;
 		[ -e "$1" ] && cat "$1" | while read -r l;
 		do
 			if [ "${l}" == "" ]; then
@@ -17,7 +17,7 @@ detect_static_data_size_from_code()
 				if is_static_data_snippet "${l}"; then
 					echo "${snip_data_len:=0}";
 					echo 1; # add 1 to the \x00 null byte between the static data
-					c=$((c+1));
+		#			c=$((c+1));
 				fi;
 			fi;
 		done | awk '{s+=$1}END{print s}';

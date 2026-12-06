@@ -1,11 +1,12 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 . "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../pragma_once/bash/import_bash.sh";
 
 #shellcheck disable=SC2119
+ISA_ARCH_FOLDER=../../isa/$(uname -m)
 import_bash <<-EOF
-	add.sh
-	mov.sh
+	${ISA_ARCH_FOLDER}/add.sh
+	${ISA_ARCH_FOLDER}/mov.sh
 EOF
 
 declare -xg ARGC_REG=rsp;
