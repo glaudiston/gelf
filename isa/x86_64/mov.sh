@@ -76,12 +76,32 @@ mov(){
 		fi;
 		if is_register "$v2"; then
 		{
-			local prefix opcode modrm;
+			local prefix opcode modrm rex8;
 			if is_8bit_register "$v1" && is_8bit_register "$v2"; then
-				# 8-bit reg to reg move: MOV r/m8, r8 (opcode 88);
-				# REX 0x40 is required to reach sil/dil/spl/bpl (and harmless otherwise);
-				prefix="40";
+				# 8-bit reg to reg move: MOV r/m8, r8 (opcode 88),
+				# v1=dest (r/m field), v2=source (reg field).
+				# Register variables hold the low 3 bits only; the REX
+				# prefix is REQUIRED to encode spl/bpl/sil/dil and
+				# r8b-r15b (without it, indices 4-7 mean legacy
+				# ah/ch/dh/bh). REX.R extends the source (reg field)
+				# and REX.B extends the destination (r/m field) to
+				# r8b-r15b. Omit REX when both are al..bl.
 				opcode="88";
+				rex8=0;
+				if is_8bit_extended_register "$v1" || is_8bit_extended_register "$v2" || is_extended_register "$v1" || is_extended_register "$v2"; then
+					rex8=$(( 2#0100 << 4 ));
+				fi;
+				if is_extended_register "$v2"; then
+					rex8=$(( rex8 | (1 << 2) ));
+				fi;
+				if is_extended_register "$v1"; then
+					rex8=$(( rex8 | 1 ));
+				fi;
+				if (( rex8 )); then
+					prefix="$(printf '%02x' "$rex8")";
+				else
+					prefix="";
+				fi;
 			else
 				prefix="$(prefix "$v1" "$v2")";
 				opcode="89";
