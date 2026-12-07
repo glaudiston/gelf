@@ -571,4 +571,15 @@ test_bootstrap(){
 	expect $? 0 "$eo" "$o";
 }
 
+test_exec_fallback(){
+	# Regression (e58265b): `! cmd` with capture goes through
+	# system_call_exec (fork+pipe+execve). When execve fails, the child used
+	# to fall through to read_pipe and block forever while the parent
+	# blocked in wait4 — deadlocking the program and (via test_suite's
+	# `wait`) the whole test suite. Must terminate with exit 0 instead.
+	compile_test <samples/exec_fallback.gg
+	run_test
+	expect $? 0
+}
+
 . ./test_suite.sh
