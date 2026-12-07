@@ -76,7 +76,9 @@ run_and_report(){
 		# only act if the test job is still alive; otherwise the test already
 		# finished and this watchdog was merely slow to be cleaned up
 		if kill -0 "$jpid" 2>/dev/null; then
-			echo -e " - $testcase\t...FAIL (timeout after ${tmo}s)";
+			timeout_line=" - $testcase\t...FAIL (timeout after ${tmo}s)";
+			echo -e "$timeout_line";
+			echo -e "$timeout_line" >&2;
 			kill -9 -"$jpid" 2>/dev/null;
 		fi;
 		exit 0;
