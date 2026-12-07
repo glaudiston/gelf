@@ -1,9 +1,7 @@
-#	read one byte from stdin
+#	read one byte from stdin and echo it back
 :	stdin	1
 :	b	<b	stdin
-:	vc	[]	.i2s	b
-:	v	!	vc
 :	out	1
-!	sys_write	out	v
+!	sys_write	out	b
 :	ok	0
 !	sys_exit	ok
