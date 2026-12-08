@@ -30,7 +30,7 @@ do_call(){
 		return;
 	}
 	fi;
-	if [[ "$second_elem" == sys_exit ]]; then
+	if [[ "$second_elem" == sys.exit || "$second_elem" == sys_exit ]]; then
 	{
 		do_exit;
 		return;

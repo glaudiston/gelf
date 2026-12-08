@@ -2,8 +2,8 @@
 
 function ret()
 {
-	local symbol_value="$1";
-	local symbol_type="$2";
+	local symbol_value="${1:-}";
+	local symbol_type="${2:-}";
 	# Types for return
 	# Near return (same segment)
 	local NEAR_RET="c3";
