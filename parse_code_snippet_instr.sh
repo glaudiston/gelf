@@ -26,7 +26,13 @@ parse_code_snippet_instr(){
 	instr_bytes=$(init_snippet);
 	instr_len=$(echo "$instr_bytes" | b64cnt);
 	debug parse_code_snippet_instr
-	struct_parsed_snippet \
+	# The _init_ entry anchors the body lines' instr_offset: each line's
+	# offset is derived from the last entry (get_instr_offset). Without it
+	# the first body line anchors to whatever precedes the procedure and
+	# lands on the jmp prologue instead of the first body byte, shifting
+	# every relative call/jump target inside the body by jmp_size.
+	local init_entry;
+	init_entry="$(struct_parsed_snippet \
 		"INSTRUCTION" \
 		"${SYMBOL_TYPE_PROCEDURE} "\
 		"${symbol_name}" \
@@ -37,7 +43,9 @@ parse_code_snippet_instr(){
 		"${data_bytes}" \
 		"${data_len}" \
 		"" \
-		"0";
+		"0")";
+	echo "$init_entry";
+	SNIPPETS="$(echo -en "${SNIPPETS}\n${init_entry}\n")";
 	instr_offset=$(( instr_offset + instr_len ));
 	local insideSnips="";
 	debug "code_snippet=[$code_snippet]"

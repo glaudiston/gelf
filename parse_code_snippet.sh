@@ -11,7 +11,7 @@ EOF
 
 parse_code_snippet(){
 	local \
-		INSTR_TOTAL_SIZE=$1
+		INSTR_TOTAL_SIZE=$1 \
 		SNIPPETS=$2 \
 		instr_offset=$3 \
 		static_data_offset=$4 \
@@ -35,7 +35,7 @@ parse_code_snippet(){
 		"PROCEDURE_TABLE" \
 		"${SYMBOL_TYPE_PROCEDURE}" \
 		"${SNIPPET_NAME}" \
-		"$((instr_offset + jump_bytecode_len))" \
+		"${instr_offset}" \
 		"${instr_bytes}" \
 		"${instr_size}" \
 		"${static_data_offset}" \
@@ -72,10 +72,30 @@ parse_code_snippet(){
 	target_addr=$((current_addr + instr_size_sum));
 	jump_bytecode=$(jump "$target_addr" "$current_addr" | xd2b64);
 	jump_bytecode_len=$(echo "$jump_bytecode" | b64cnt);
-	SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
 	if (( "$jump_bytecode_len" != default_jump_size )); then
 		debug "the jump size is ${jump_bytecode_len}"
+		# Re-emit the preview entry with the body bytes measured in this
+		# first pass so call sites resolved during the re-parse see the
+		# real instruction length: get_jmp_size returns 5 for bodies larger
+		# than 127 bytes instead of 2, matching the final jump prologue.
+		local preview_body_b64;
+		preview_body_b64="$(echo "$instr_bytes" | tr -d '\n')";
+		snippet_preview="$(struct_parsed_snippet \
+			"PROCEDURE_TABLE" \
+			"${SYMBOL_TYPE_PROCEDURE}" \
+			"${SNIPPET_NAME}" \
+			"${instr_offset}" \
+			"${preview_body_b64}" \
+			"$(echo "$preview_body_b64" | b64cnt)" \
+			"${static_data_offset}" \
+			"${data_bytes}" \
+			"${data_size}" \
+			"" \
+			"0")";
+		SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
 		recursive_parse=$(parse_code_snippet_instr "${INSTR_TOTAL_SIZE}" "${SNIPPETS}" "$((instr_offset + jump_bytecode_len))" "${dyn_data_offset}" "${static_data_size}" "${deep}" "${code_snippet}"); # parse again with the correct instruction displacement because jump instr size can change over the snippet size
+	else
+		SNIPPETS="$(echo -en "${SNIPPETS}\n${snippet_preview}")";
 	fi;
 	SNIPPETS="$1";
 	instr_bytes=$(echo "$recursive_parse"  |
