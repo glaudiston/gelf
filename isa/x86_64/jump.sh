@@ -152,6 +152,23 @@ jump_if_equal(){
 	echo -en "${code}" | base64 -w0;
 }
 
+JNZ="\x0f\x85";
+
+# jump_if_not_equal is the inverse of jump_if_equal: JNZ rel32 (0f 85).
+# Used by conditional return (`! <test> ?= return <value>`): when the
+# test is false the jump skips the return sequence and execution
+# continues; when the test is true it falls through into
+# `mov rdi <value>; ret`.
+jump_if_not_equal(){
+	local code="";
+	local target_offset="$1";
+	local current_offset="$2";
+	local jump_instr_size=6; # 2 bytes for jnz and 4 bytes for addr
+	CODE_TO_JUMP="$(printEndianValue "$(( target_offset - current_offset - jump_instr_size ))" ${SIZE_32BITS_4BYTES})";
+	code="${code}${JNZ}${CODE_TO_JUMP}";
+	echo -en "${code}" | base64 -w0;
+}
+
 # jump should receive the target address and the current BIP.
 #   It will select the correct approach for each context based on the JMP alternatives
 function jump()

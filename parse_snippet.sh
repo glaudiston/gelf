@@ -80,7 +80,16 @@ parse_snippet()
 	}
 	fi;
 	if [[ "$first_elem" == "ret" ]]; then
-		do_return "$second_elem" "${SNIPPETS}";
+		if (( deep > 0 )); then
+			# bare `ret <val>` inside a function body: emit the return
+			# instruction with the same codegen as `! ret <val>`
+			# (do_ret -> mov rdi <value>; ret). do_ret reads the
+			# symbol id from $third_elem, so map it from $second_elem.
+			local third_elem="${second_elem:-}";
+			do_ret;
+		else
+			do_return "$second_elem" "${SNIPPETS}";
+		fi;
 		return;
 	fi;
 	invalid_code;
