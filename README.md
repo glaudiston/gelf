@@ -73,6 +73,12 @@ Maybe someday this can be a new lang... then here I go with some notes about it
 - what if each func arg auto generates a custom type to it, limited to the scope of this function? it can enforce that contract readability and type assert. or only accept one custom argument type for a function what is limited to that scope;
 - Generics support but it needs a template of that generics ... so the func will be full of noise ...
 
+## Design direction (future / backlog)
+These are north-star concepts for after the bootstrap, NOT current behavior. Nothing here is implemented yet:
+- Keep gelf as a low-level "raw translator" layer, and build the high-level typing tooling (IDE / vim plugins / linters) ON TOP of it, consuming the type metadata gelf emits. Best of both worlds: no type magic inside gelf itself.
+- A TLV (Type-Length-Value) data model: carry a type tag (1 byte) and a length prefix with the data, so sizes are explicit. This prevents buffer overflows and enables type-driven sizing.
+- Type descriptors for custom types: an index into a type table where an entry can hold a pointer to a descriptor struct (RTTI-style), so custom types are self-describing. Predefined types keep a fast integer-tag path.
+
 ASM
 ===
 To discover bytecode one good way is create an asm file with the instruction, compile it and use ld with the --oformat binary:
@@ -89,57 +95,27 @@ echo -ne "4889c2" | xxd --ps -r | ndisasm -b 64 -
 00000000  4889C2            mov rdx,rax
 ```
 
-Current test status:
-```
-./tests.sh
- - test_sys_exit_code	...PASS 
- - test_arg_count	...PASS 
- - test_sys_write_hard_coded_value	...PASS 
- - test_hello_world	...PASS 
- - test_custom_bytecode	...PASS 
- - test_exec	...PASS 
- - test_hello_world_base64	...PASS 
- - test_exec_with_static_args	...PASS 
- - test_fn	...PASS 
- - test_read_virtual_file	...PASS 
- - test_read_text_file	...PASS 
- - test_concat_static_symbols	...PASS 
- - test_condition	...PASS 
- - test_sys_write_out_arg	...PASS 
- - test_sys_geteuid	...PASS 
- - test_s2i	...PASS ;PASS ;
- - test_loop	...PASS 
- - test_exec_capture_stdout	...PASS 
- - test_start_code	...PASS 
- - test_arch_x86_64	...   - arch/x86_64/add_test.sh	...PASS 
-   - arch/x86_64/cmp_test.sh	...PASS 
-   - arch/x86_64/mov_test.sh	...PASS 
-   - arch/x86_64/mul_test.sh	...PASS 
-   - arch/x86_64/sub_test.sh	...PASS 
- - test_exec_concat	...PASS 
- - test_recursive_call	...PASS 
- - test_check_var_is_empty	...PASS ;PASS ;
- - test_ilog10	...n=5...PASS 
-n=18...PASS 
-n=184...PASS 
-n=1384...PASS 
-n=28952...PASS 
-n=274872...PASS 
-n=2428727...PASS 
-n=10871242...PASS 
- - test_concat_dyn_symbols	...PASS 
- - test_exec_with_input_args	...PASS 
- - test_concat_dyn_stat_symbols	...PASS 
- - test_concat_stat_dyn_symbols	...PASS ;PASS ;
- - test_i2s	...PASS ;PASS ;
- - test_numeric_str	...PASS ;PASS ;PASS ;
- - test_fn_args	...PASS 
- - test_recursive_exec_fib	...PASS 
+Language quick reference
+========================
+A few core tokens, taken from the samples in `samples/`. The full spec notes live in `samples/language-spec.gg` (work in progress).
 
-Resume:
-	Test functions:	32
-	Passed:	43
-	Failed:	0
+- `:` define a variable, constant or function, e.g. `:	v	42` or `:	fibonacci	{ ... }`
+- `!` call a function or a syscall, e.g. `!	sys_exit	ok` or `!	fibonacci	a	b	c`
+- `^` return symbol: `^ value` returns a value, bare `^` (or `ret`) just returns. `ret` still works as the old name.
+- `?=` conditional prefix (stage 1): `?= <cond> <action>` runs the single-line action only when the test symbol `<cond>` is true, e.g. `?=	done	^	text` returns `text` only when `done` holds. Multi-line blocks are not supported yet.
+- `[]` call marker inside a definition, e.g. `:	próximo	[]	fibonacci	último	fib	limite`
+- `@N` raw argument reference inside a function body, e.g. `:	anterior	@1` (first argument)
+- `sys.write` / `sys.exit` are the canonical syscall names (dot notation). The old underscore forms `sys_write` / `sys_exit` still work as aliases. Dispatch is in `do_call.sh`.
+- Internally every symbol has a type (see `types.sh`): `HARD_CODED=0`, `STATIC=1`, `DYNAMIC=2` (integers), `DYNAMIC_ARGUMENT=3` (args that are pointers to data), `DYNAMIC_STRING=4`, `ARRAY=5`, `REGISTER=6`, `PROCEDURE=7`, `SYSCALL=8`.
 
-some test functions have multiple subtests
-```
+Current test status
+===================
+The suite (`./tests.sh`, run via `make check`) currently reports **50 passed / 2 failed**.
+
+Summary of what is covered: syscalls (`sys_exit`, `sys_write`), hello world, exec with/without args and stdout capture, functions and recursion (including `test_recursive_exec_fib`), loops, conditions, string/number conversion (`i2s`, `s2i`, `numeric_str`, `ilog10`), static and dynamic symbol concatenation, virtual/text file reads, arch tests for add/cmp/mov/mul/sub, and a few multi-subtest cases.
+
+The 2 failures are known and blocked, not random:
+- `test_read_line`: SIGSEGV (rc=139). An argument-size ABI bug in `osabi/Linux/get_arg.sh` (`detect_argsize` for typed function arguments).
+- `test_bootstrap`: timeout. The user's in-progress bootstrap (rewriting gelf in gelf).
+
+Some test functions have multiple subtests, so the pass count is higher than the number of test functions.
