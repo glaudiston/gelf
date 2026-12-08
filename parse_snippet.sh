@@ -79,18 +79,26 @@ parse_snippet()
 		return;
 	}
 	fi;
-	if [[ "$first_elem" == "ret" ]]; then
+	if [[ "$first_elem" == "ret" || "$first_elem" == "^" ]]; then
 		if (( deep > 0 )); then
-			# bare `ret <val>` inside a function body: emit the return
-			# instruction with the same codegen as `! ret <val>`
-			# (do_ret -> mov rdi <value>; ret). do_ret reads the
-			# symbol id from $third_elem, so map it from $second_elem.
+			# bare `^ <val>` (or legacy `ret <val>`) inside a function
+			# body: emit the return instruction with the same codegen as
+			# `! ret <val>` (do_ret -> mov rdi <value>; ret). do_ret reads
+			# the symbol id from $third_elem, so map it from $second_elem.
 			local third_elem="${second_elem:-}";
 			do_ret;
 		else
 			do_return "$second_elem" "${SNIPPETS}";
 		fi;
 		return;
+	fi;
+	if [[ "$first_elem" == "?=" ]]; then
+	{
+		# `?= <cond> <action>`: prefix conditional execution (stage 1:
+		# single-line actions). Dispatched to do_conditional_exec.
+		do_conditional_exec;
+		return;
+	}
 	fi;
 	invalid_code;
 	return;

@@ -7,7 +7,7 @@ import_bash ./sys.write.sh
 do_call(){
 	local third_elem="${code_line_elements[$(( 2 + deep-1 ))]:-}";
 	# internal function calls
-	if [[ "$second_elem" == ret ]]; then
+	if [[ "$second_elem" == ret || "$second_elem" == "^" ]]; then
 	{
 		do_ret;
 		return;

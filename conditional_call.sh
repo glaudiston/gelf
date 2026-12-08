@@ -8,7 +8,7 @@ conditional_call(){
 		# current function. "return" is not a jump target here; it
 		# emits the return sequence guarded by the test.
 		debug "conditional return";
-		do_conditional_return;
+		do_conditional_return "${code_line_elements[$(( 4 + deep-1 ))]}";
 		return;
 	}
 	fi;
@@ -41,15 +41,16 @@ conditional_call(){
 
 
 do_conditional_return(){
-	# `! <test> ?= return <value>`: return <value> from the current
-	# function when the test holds. The compare emitted by
-	# `: <test> ? a b` leaves the flags live (same mechanism the
-	# unconditional `?=` jump relies on), so:
+	# Conditional return: `<cond> ?= return <value>` (old syntax) or
+	# `?= <cond> ^ <value>` (new prefix syntax). The value symbol is
+	# passed as $1 so both syntaxes share this codegen. The compare
+	# emitted by `: <cond> ? a b` leaves the flags live (same mechanism
+	# the unconditional `?=` jump relies on), so:
 	#   [JNZ after]   test false -> skip the return sequence, continue
 	#   [mov rdi <value>; ret]   test true -> return to the caller
 	# The value is loaded exactly like do_ret does (mov rdi <value>,
 	# plus indirection when the symbol is not hard-coded).
-	local value_sym="${code_line_elements[$(( 4 + deep-1 ))]}";
+	local value_sym="${1:-}";
 	local symbol_data="";
 	local symbol_type="";
 	local symbol_value="";
@@ -83,4 +84,35 @@ do_conditional_return(){
 		"0" \
 		"${CODE_LINE_B64}" \
 		"1";
+}
+
+
+do_conditional_exec(){
+	# `?= <cond> <action>`: prefix conditional execution. <cond> is a
+	# test symbol (`: <cond> ? a b`) whose compare leaves the CPU flags
+	# live; <action> is the single-line statement to run when <cond>
+	# holds. Stage 1 handles single-line actions only; multi-line blocks
+	# (`?= <cond> { ... }`) are stage 2 (TODO below).
+	#
+	# Token layout (deep-aware): `?=` at 0+deep-1, <cond> at 1+deep-1,
+	# <action...> starting at 2+deep-1.
+	local cond_sym="${second_elem}";
+	local action_first="${code_line_elements[$(( 2 + deep-1 ))]}";
+	if [[ "$action_first" == "^" ]]; then
+	{
+		# `?= <cond> ^ <value>`: conditional return.
+		local value_sym="${code_line_elements[$(( 3 + deep-1 ))]}";
+		debug "conditional exec: return ${value_sym:-} when ${cond_sym}";
+		do_conditional_return "${value_sym}";
+		return;
+	}
+	fi;
+	# TODO stage 1.5: `?= <cond> : <name> <value>` (conditional define)
+	#   and `?= <cond> <fn>` / `?= <cond> ! <fn> ...` (conditional call).
+	#   Both need a guarded-region codegen: [Jcc skip][action bytes][skip:],
+	#   which requires generating the action's bytes first and wrapping
+	#   them. Deferred to keep this increment small and tested.
+	# TODO stage 2: `?= <cond> { ... }` multi-line block.
+	debug "do_conditional_exec: unsupported action [${action_first}]";
+	invalid_code;
 }
