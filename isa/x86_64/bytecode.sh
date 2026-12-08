@@ -333,7 +333,15 @@ function ret()
 	#local LEAVE="\xc9"; #seems leave breaks in a segfault
 	if [ "$symbol_value" != "" ]; then
 		mov rdi ${symbol_value:=0};
-		if [ "$symbol_type" != $SYMBOL_TYPE_HARD_CODED ]; then
+		if [ "$symbol_type" == $SYMBOL_TYPE_DYNAMIC_ARGUMENT ]; then
+			# DYNAMIC_ARGUMENT (raw @N) stores in [addr] a POINTER to the argument
+			# data that get_arg copied into the mmap region; the real value is one
+			# indirection deeper: [addr] -> ptr -> value. set_increment already does
+			# this double dereference; without it ret returns the pointer (low byte
+			# looked like a constant 8) instead of the value.
+			mov rdi [rdi];
+			mov rdi [rdi];
+		elif [ "$symbol_type" != $SYMBOL_TYPE_HARD_CODED ]; then
 			mov rdi [rdi];
 		fi;
 	fi;

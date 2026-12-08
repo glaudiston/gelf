@@ -23,6 +23,15 @@ compare()
 		mov rax [rax];
 		mov rax [rax];
 	fi;
+	if [ "${type_b}" == "$SYMBOL_TYPE_DYNAMIC_ARGUMENT" ]; then
+		# This case was missing: when the SECOND operand is a raw @N
+		# argument, rcx was never loaded, so "cmp rax, rcx" compared the
+		# first value against garbage (af==af evaluated false). Mirror the
+		# type_a DYNAMIC_ARGUMENT case (double dereference) into rcx.
+		mov rcx $b;
+		mov rcx [rcx];
+		mov rcx [rcx];
+	fi;
 	if [ "${type_a}" == "$SYMBOL_TYPE_DYNAMIC" ]; then
 		mov rax "$a";
 		mov rax [rax];
