@@ -49,6 +49,18 @@ define_variable_from_fn(){
 		jmp_size=$(get_jmp_size "${_SNIPPETS}" "${target_fn}" );
 		target_addr=$((target_addr + jmp_size));
 		instr_bytes="$(call_procedure "${target_addr}" "${instr_offset}" "${SYMBOL_TYPE_ARRAY}" "${retval_addr}" | xd2b64 )";
+		# The array block lives on the stack: 2 pushes per element (addr and
+		# type) plus 1 size push (array_end). When the call happens inside a
+		# function body the block must be discarded after the call, or the
+		# function's ret pops array data instead of the return address. At
+		# top level nothing follows the call, so the leftover block was
+		# harmless there and the bug only shows up in nested calls.
+		local arr_elem_count;
+		arr_elem_count=$(echo "$symbol_source_code" | base64 -d | cut -d: -f2- | awk -F'\t' '{print NF-3}');
+		if [ "${arr_elem_count:-0}" -gt 0 ]; then
+			local arr_block_size=$(( (2 * arr_elem_count + 1) * 8 ));
+			instr_bytes="${instr_bytes}$(add rsp "$arr_block_size" | xd2b64)";
+		fi;
 	}
 	fi;
 	instr_len="$(echo "$instr_bytes" | b64cnt)";
