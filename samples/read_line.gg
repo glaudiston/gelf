@@ -1,18 +1,31 @@
+# Reads a line from a source: read line takes the source and a prefix,
+# reads one byte at a time, accumulating into the prefix, and returns the
+# accumulated text when the end-of-line marker (newline, Cg==) is found.
+#
+# Completed from the WIP checkpoint:
+#  - the recursion now passes the accumulated text (not the original
+#    prefix), so bytes actually accumulate across calls;
+#  - the conditional return (done ?= return text) and the bare ret are
+#    now supported inside function bodies by the compiler;
+#  - the result is written to stdout (the WIP version captured it but
+#    never wrote it).
 :	read line	{
 	:	source	@1
 	:	prefix	@2
 	:	next byte	<b	source
 	:	text	prefix	next byte
 	:	end line	Cg==
-	:	done	?	next byte	end line
+	:	done	?s	next byte	end line
 	!	done	?=	return	text
-	:	rcmd	[]	read line	source	prefix
+	:	rcmd	[]	read line	source	text
 	:	rv	!	rcmd
 	ret	rv
 }
-:	stdin	1
+:	stdin	0
+:	stdout	1
 :	empty	
 :	r	[]	read line	stdin	empty
 :	out	!	r
+!	sys_write	stdout	out
 :	ok	0
 !	sys_exit	ok
