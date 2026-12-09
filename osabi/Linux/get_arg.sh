@@ -118,21 +118,36 @@ detect_argsize()
 		printf "%s" "$fast_str_size_detection"; # this only works when we have a next value; that is why we jump over if zero.
 		printf "%s" "$str_null_size_detection";
 	});
+	# DYNAMIC_ARGUMENT (type 3) arguments carry a runtime string whose length
+	# is unknown at compile time. Each function argument slot is a (type, ptr)
+	# pair; for strings the ptr points to a cell holding the real string
+	# address (pointer-to-pointer), so dereference twice and size with strlen.
+	# Integer-like arguments keep the fixed 8-byte size. Every function path
+	# skips proc_arg below, which is the root-only (untyped) sizing path.
+	local str_size_detection;
+	str_size_detection=$({
+		mov rax rsp;
+		add rax $(( 32 + (argn * 16) )); # rax = &ptr_slot (type_slot + 8)
+		mov rax [rax];                   # rax = arg_ptr
+		mov $r_in [rax];                 # rsi = string_addr = [arg_ptr]
+		detect_string_length $r_in $r_out;# rcx = strlen(rsi)
+	});
+	local int_size_detection;
+	int_size_detection=$({
+		mov $r_out 8; # 8 bytes ( integer )
+	});
 	local func_arg;
 	func_arg=$({
 		mov $r_in rsp;
-		add $r_in $(( 24 + (argn * 16) )); # retval_ptr + (previous rbp) + argc + ( type + argn_ptr )
-		# at this point r_in == arg_type;
-		mov $r_in [$r_in];
-		cmp "$r_in" "$SYMBOL_TYPE_HARD_CODED";
-		#cmp $r_out $SYMBOL_TYPE_HARD_CODED;
-		hardcoded_size_detection=$({
-			mov $r_out 8; # 8 bytes ( integer )
-		})
-		jnz "$(xcnt<<<"$hardcoded_size_detection")";
-		printf "%s" "$hardcoded_size_detection";
-		mov "$r_out" 8;
-		je "$(xcnt<<<"$proc_arg")"
+		add $r_in $(( 24 + (argn * 16) )); # r_in == &type_slot
+		mov $r_in [$r_in];                 # rsi = type
+		cmp "$r_in" "$SYMBOL_TYPE_DYNAMIC_ARGUMENT";
+		# jump over the integer path and the 2-byte jmp that follows it
+		je "$(( $(xcnt<<<"$int_size_detection") + 2 ))";
+		printf "%s" "$int_size_detection";
+		jmp "$(xcnt<<<"$str_size_detection")";
+		printf "%s" "$str_size_detection";
+		jmp "$(xcnt<<<"$proc_arg")"
 	});
 	cmp r15 0; # r15 is zero only on root stack frame layer, so we don't have types on args
 	jz "$(xcnt<<<"$func_arg")"; # if zero goto proc_arg
@@ -204,9 +219,25 @@ get_arg()
 	detect_argsize "$argn";
 	# now rcx has the string size
 	cmp r15 0; # check again if in root process or function (zero on root)
+	# For DYNAMIC_ARGUMENT (type 3) the ptr slot holds a pointer to the cell
+	# that holds the string address, so movs must copy from the string bytes
+	# themselves, not from the slot. Resolve rsi (=&ptr_slot) to the string
+	# address; integer args copy straight from the slot. This mirrors the
+	# double dereference compare.sh uses for DYNAMIC_ARGUMENT operands.
+	local deref_str_block;
+	deref_str_block=$({
+		mov rsi [rsi]; # rsi = arg_ptr
+		mov rsi [rsi]; # rsi = string_addr
+	});
 	skip_type=$({
 		printf "%s" "$func_arg";
 		add rsi 8;
+		mov rdx rsp;
+		add rdx $(( 24 + (argn * 16) )); # rdx = &type_slot
+		mov rdx [rdx];                    # rdx = type
+		cmp rdx "$SYMBOL_TYPE_DYNAMIC_ARGUMENT";
+		jnz "$(xcnt<<<"$deref_str_block")";
+		printf "%s" "$deref_str_block";
 	});
 	jz "$(xcnt<<<"$skip_type")";
 	printf "%s" "$skip_type";
