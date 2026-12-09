@@ -1,0 +1,7 @@
+#	read one byte from stdin and echo it back
+:	stdin	1
+:	b	<b	stdin
+:	out	1
+!	sys_write	out	b
+:	ok	0
+!	sys_exit	ok

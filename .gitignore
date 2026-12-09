@@ -5,3 +5,10 @@ build
 elf
 build
 tests/
+*.log
+*.jsonl
+# Artefatos gerados em build/execução — nunca versionar
+# (já causaram push rejeitado no GitHub: .gelf-debugger-history de 620MB)
+.gelf-debugger-history
+*.debug
+*.snippets

@@ -1,0 +1,11 @@
+# Regression sample for the exec-fallback deadlock (fix e58265b).
+# `! cmd` with capture routes through system_call_exec (fork+pipe+execve).
+# When execve fails (nonexistent command), the child used to fall through
+# to read_pipe and block forever while the parent blocked in wait4 —
+# deadlocking the whole program (and, via test_suite's `wait`, the suite).
+# With the fix the child exits(127) after the failed execve and the parent
+# closes the pipe write end, so the program terminates normally.
+:	cmd	/nonexistent_cmd_xyz
+:	out	!	cmd
+:	ok	0
+!	sys_exit	ok

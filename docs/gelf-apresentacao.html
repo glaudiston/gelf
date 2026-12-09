@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gelf — Compilador que gera ELF do zero</title>
+<style>
+:root{
+  --bg:#0b0f1a; --bg2:#111827; --panel:#151d2e; --line:#26314a;
+  --txt:#e6ecf5; --muted:#8b98b3; --accent:#4ade80; --accent2:#38bdf8; --accent3:#f59e0b; --accent4:#f472b6;
+  --mono:'JetBrains Mono','Fira Code',ui-monospace,Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;overflow-x:hidden}
+#bg-canvas{position:fixed;inset:0;z-index:0;opacity:.55}
+.progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;z-index:100;transition:width .1s linear}
+nav{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:90;display:flex;flex-direction:column;gap:10px}
+nav a{width:12px;height:12px;border-radius:50%;background:var(--line);display:block;transition:.3s;cursor:pointer}
+nav a.active{background:var(--accent);box-shadow:0 0 12px var(--accent);transform:scale(1.5)}
+header.top{position:fixed;top:0;left:0;right:0;z-index:90;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:linear-gradient(180deg,rgba(11,15,26,.9),transparent);pointer-events:none}
+header.top .brand{font-family:var(--mono);font-weight:700;letter-spacing:.15em;color:var(--accent);font-size:.95rem}
+header.top .brand span{color:var(--muted);font-weight:400}
+header.top .hint{font-size:.75rem;color:var(--muted);font-family:var(--mono)}
+main{position:relative;z-index:1}
+section{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:90px 8vw;position:relative}
+.kicker{font-family:var(--mono);color:var(--accent2);letter-spacing:.25em;text-transform:uppercase;font-size:.8rem;margin-bottom:18px;display:flex;align-items:center;gap:12px}
+.kicker::before{content:'';width:44px;height:2px;background:var(--accent2)}
+h1{font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.7rem,3.6vw,2.7rem);font-weight:700;letter-spacing:-.01em;margin-bottom:22px}
+p.lead{font-size:clamp(1.05rem,1.6vw,1.3rem);color:var(--muted);max-width:62ch;line-height:1.65;margin-top:18px}
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+.grid{display:grid;gap:18px;margin-top:34px}
+.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+.grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:22px;position:relative;overflow:hidden;transition:transform .35s,border-color .35s}
+.card:hover{transform:translateY(-6px);border-color:var(--accent2)}
+.card .num{font-family:var(--mono);color:var(--accent);font-size:.75rem;letter-spacing:.2em}
+.card h3{font-size:1.15rem;margin:10px 0 8px}
+.card p{color:var(--muted);font-size:.92rem;line-height:1.55}
+.card .icon{font-size:1.6rem;margin-bottom:6px}
+.code{white-space:pre-wrap;word-break:break-word;background:#0a0e18;border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-family:var(--mono);font-size:.86rem;line-height:1.7;overflow-x:auto;margin-top:26px;position:relative}
+.code .c{color:#5b6b8c}.code .k{color:var(--accent2)}.code .s{color:var(--accent)}.code .n{color:var(--accent3)}.code .f{color:var(--accent4)}
+.cursor{display:inline-block;width:9px;height:1.1em;background:var(--accent);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pipeline{display:flex;align-items:stretch;gap:0;margin-top:36px;flex-wrap:wrap}
+.pipe-step{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 14px;text-align:center;position:relative;transition:.4s}
+.pipe-step .ic{font-size:1.7rem;margin-bottom:8px}
+.pipe-step h4{font-size:.95rem;margin-bottom:6px}
+.pipe-step p{font-size:.75rem;color:var(--muted);line-height:1.45}
+.pipe-arrow{align-self:center;color:var(--accent);font-size:1.4rem;padding:0 6px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3;transform:scale(.85)}}
+.pipe-step.lit{border-color:var(--accent);box-shadow:0 0 24px rgba(74,222,128,.25);transform:translateY(-4px)}
+.elf-diagram{margin-top:34px;display:flex;flex-direction:column;gap:6px;max-width:760px}
+.elf-row{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;opacity:0;transform:translateX(-30px);transition:.6s}
+.elf-row.in{opacity:1;transform:none}
+.elf-row .off{font-family:var(--mono);color:var(--accent3);font-size:.78rem;min-width:110px}
+.elf-row .name{font-family:var(--mono);color:var(--accent2);min-width:170px;font-size:.85rem}
+.elf-row .desc{color:var(--muted);font-size:.82rem}
+.elf-row.hl{border-color:var(--accent);box-shadow:0 0 18px rgba(74,222,128,.2)}
+.stat-row{display:flex;gap:26px;margin-top:30px;flex-wrap:wrap}
+.stat{text-align:center;padding:18px 26px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.stat .v{font-size:2.2rem;font-weight:800;color:var(--accent);font-family:var(--mono)}
+.stat .l{font-size:.75rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin:3px 3px 3px 0}
+.tag.g{color:var(--accent);border-color:rgba(74,222,128,.4)}
+.tag.b{color:var(--accent2);border-color:rgba(56,189,248,.4)}
+.tag.y{color:var(--accent3);border-color:rgba(245,158,11,.4)}
+.tag.p{color:var(--accent4);border-color:rgba(244,114,182,.4)}
+.footer-note{margin-top:26px;color:var(--muted);font-size:.85rem;font-family:var(--mono)}
+.big-quote{font-size:clamp(1.3rem,2.6vw,2rem);line-height:1.5;font-weight:600;max-width:34ch;border-left:4px solid var(--accent);padding-left:22px}
+.big-quote em{color:var(--accent);font-style:normal}
+
+.lang-toggle{position:fixed;bottom:24px;right:28px;z-index:95;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px}
+.lang-toggle button{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;padding:6px 14px;border-radius:99px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:.3s}
+.lang-toggle button.active{background:var(--accent);color:#0b0f1a;font-weight:700}
+.hex-field{cursor:help;border-radius:4px;padding:1px 2px;transition:.2s;border-bottom:1px dashed transparent}
+.hex-field:hover{background:rgba(74,222,128,.18);border-bottom-color:var(--accent)}
+.tooltip{position:fixed;z-index:200;pointer-events:none;background:#0a0e18;border:1px solid var(--accent);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:.78rem;line-height:1.5;color:var(--txt);max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s}
+.tooltip.show{opacity:1;transform:none}
+.tooltip .tt-label{color:var(--accent);font-weight:700;display:block;margin-bottom:4px}
+.tooltip .tt-val{color:var(--accent3)}
+@media(max-width:820px){.grid.cols-2,.grid.cols-3{grid-template-columns:1fr}nav{display:none}}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="progress" id="progress"></div>
+<nav id="nav"></nav>
+<header class="top"><div class="brand">GELF <span data-pt="// compilador ELF do zero" data-en="// ELF compiler from scratch">// compilador ELF do zero</span></div><div class="hint" data-pt="scroll para explorar" data-en="scroll to explore">scroll para explorar</div></header>
+<div class="lang-toggle" id="lang-toggle"><button data-lang="pt" class="active">PT</button><button data-lang="en">EN</button></div>
+<div class="tooltip" id="tooltip"></div>
+<main>
+
+<!-- HERO -->
+<section id="s1">
+  <div class="kicker reveal" data-pt="Projeto Gelf · apresentação" data-en="Gelf Project · presentation">Projeto Gelf · apresentação</div>
+  <h1 class="reveal" data-pt-html="Um compilador que<br>escreve <span class=grad>ELF do zero</span>" data-en-html="A compiler that<br>writes <span class=grad>ELF from scratch</span>">Um compilador que<br>escreve <span class="grad">ELF do zero</span></h1>
+  <p class="lead reveal" data-pt-html="Gelf é um projeto experimental que gera executáveis ELF (Executable and Linkable Format) diretamente a partir de uma linguagem própria — sem depender de ferramentas externas de linkagem. Começou como um brinquedo para aprender ELF e cresceu até parecer um compilador." data-en-html="Gelf is an experimental project that generates ELF executables (Executable and Linkable Format) directly from its own language — without relying on external linking tools. It started as a toy to learn ELF and grew into something that looks like a compiler.">Gelf é um projeto experimental que gera executáveis ELF (Executable and Linkable Format) diretamente a partir de uma linguagem própria — sem depender de ferramentas externas de linkagem. Começou como um brinquedo para aprender ELF e cresceu até parecer um compilador.</p>
+  <div class="stat-row reveal">
+    <div class="stat"><div class="v" data-count="43">0</div><div class="l" data-pt="testes passando" data-en="tests passing">testes passando</div></div>
+    <div class="stat"><div class="v" data-count="32">0</div><div class="l" data-pt="funções de teste" data-en="test functions">funções de teste</div></div>
+    <div class="stat"><div class="v" data-count="0" data-suffix="%">0</div><div class="l" data-pt="dependências externas" data-en="external dependencies">dependências externas</div></div>
+  </div>
+</section>
+
+<!-- O QUE É -->
+<section id="s2">
+  <div class="kicker reveal" data-pt="01 · O projeto" data-en="01 · The project">01 · O projeto</div>
+  <h2 class="reveal" data-pt="Por que existe?" data-en="Why does it exist?">Por que existe?</h2>
+  <p class="lead reveal" data-pt-html="ELF é o formato de executáveis do Linux. Gelf é uma tentativa de <strong style="color:var(--txt)">escrevê-lo do zero</strong> — header, seções, segmentos, tudo — usando bash e, depois, a própria linguagem GG." data-en-html="ELF is the executable format of Linux. Gelf is an attempt to <strong style="color:var(--txt)">write it from scratch</strong> — header, sections, segments, everything — using bash and, later, the GG language itself.">ELF é o formato de executáveis do Linux. Gelf é uma tentativa de <strong style="color:var(--txt)">escrevê-lo do zero</strong> — header, seções, segmentos, tudo — usando bash e, depois, a própria linguagem GG.</p>
+  <div class="grid cols-3">
+    <div class="card reveal"><div class="icon">🎯</div><h3 data-pt="Objetivo" data-en="Goal">Objetivo</h3><p data-pt="Gerar executáveis ELF válidos sem ferramentas externas — apenas bash e a linguagem GG." data-en="Generate valid ELF executables without external tools — just bash and the GG language.">Gerar executáveis ELF válidos sem ferramentas externas — apenas bash e a linguagem GG.</p></div>
+    <div class="card reveal"><div class="icon">🌱</div><h3 data-pt="Origem" data-en="Origin">Origem</h3><p data-pt="Playground para aprender ELF. Cresceu até parecer um compilador." data-en="A playground to learn ELF. Grew into something that looks like a compiler.">Playground para aprender ELF. Cresceu até parecer um compilador.</p></div>
+    <div class="card reveal"><div class="icon">🚀</div><h3 data-pt="Bootstrap" data-en="Bootstrap">Bootstrap</h3><p data-pt-html="O próprio compilador gelf é escrito em GG e compilado por gelf — <code style="color:var(--accent)">gelf.gg</code>." data-en-html="The gelf compiler itself is written in GG and compiled by gelf — <code style="color:var(--accent)">gelf.gg</code>.">O próprio compilador gelf é escrito em GG e compilado por gelf — <code style="color:var(--accent)">gelf.gg</code>.</p></div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section id="s3">
+  <div class="kicker reveal" data-pt="02 · Pipeline" data-en="02 · Pipeline">02 · Pipeline</div>
+  <h2 class="reveal" data-pt="Da fonte ao executável" data-en="From source to executable">Da fonte ao executável</h2>
+  <div class="pipeline reveal" id="pipeline">
+    <div class="pipe-step"><div class="ic">📝</div><h4 data-pt="Fonte .gg" data-en="Source .gg">Fonte .gg</h4><p data-pt="Linguagem GG com sintaxe própria" data-en="GG language with its own syntax">Linguagem GG com sintaxe própria</p></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step"><div class="ic">🔍</div><h4 data-pt="Parser" data-en="Parser">Parser</h4><p data-pt="Tokens, símbolos, funções" data-en="Tokens, symbols, functions">Tokens, símbolos, funções</p></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step"><div class="ic">⚙️</div><h4 data-pt="ISA x86_64" data-en="ISA x86_64">ISA x86_64</h4><p data-pt="Instruções de máquina" data-en="Machine instructions">Instruções de máquina</p></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step"><div class="ic">📦</div><h4 data-pt="ELF" data-en="ELF">ELF</h4><p data-pt="Header + seções + segmentos" data-en="Header + sections + segments">Header + seções + segmentos</p></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step"><div class="ic">▶️</div><h4 data-pt="Executável" data-en="Executable">Executável</h4><p data-pt="Roda no Linux" data-en="Runs on Linux">Roda no Linux</p></div>
+  </div>
+  <p class="footer-note reveal" data-pt="make check → tests.sh → compila e executa os testes em samples/" data-en="make check → tests.sh → compiles and runs tests in samples/">make check → tests.sh → compila e executa os testes em samples/</p>
+</section>
+
+<!-- LINGUAGEM -->
+<section id="s4">
+  <div class="kicker reveal" data-pt="03 · Linguagem GG" data-en="03 · GG Language">03 · Linguagem GG</div>
+  <h2 class="reveal" data-pt="Sintaxe minimalista" data-en="Minimalist syntax">Sintaxe minimalista</h2>
+  <p class="lead reveal" data-pt-html="GG usa <strong style="color:var(--txt)">TAB como indentação</strong>, <code style="color:var(--accent)">:</code> para definir símbolos e <code style="color:var(--accent)">!</code> para chamar funções. Comentários com <code style="color:var(--accent)">#</code>." data-en-html="GG uses <strong style="color:var(--txt)">TAB for indentation</strong>, <code style="color:var(--accent)">:</code> to define symbols and <code style="color:var(--accent)">!</code> to call functions. Comments with <code style="color:var(--accent)">#</code>.">GG usa <strong style="color:var(--txt)">TAB como indentação</strong>, <code style="color:var(--accent)">:</code> para definir símbolos e <code style="color:var(--accent)">!</code> para chamar funções. Comentários com <code style="color:var(--accent)">#</code>.</p>
+  <div class="code reveal" id="code-demo"></div>
+  <div class="reveal" style="margin-top:18px">
+    <span class="tag g" data-pt=": símbolo" data-en=": symbol">: símbolo</span><span class="tag b" data-pt="! chamada" data-en="! call">! chamada</span><span class="tag y" data-pt="# comentário" data-en="# comment"># comentário</span><span class="tag p" data-pt="TAB indenta" data-en="TAB indents">TAB indenta</span>
+  </div>
+</section>
+
+<!-- ELF -->
+<section id="s5">
+  <div class="kicker reveal" data-pt="04 · ELF" data-en="04 · ELF">04 · ELF</div>
+  <h2 class="reveal" data-pt="Anatomia do executável" data-en="Anatomy of the executable">Anatomia do executável</h2>
+  <p class="lead reveal" data-pt-html="Zero boilerplate: um executável válido tem <strong style="color:var(--accent)">132 bytes</strong> — header + program header + 12 bytes de código. O resto é instrução e dados." data-en-html="Zero boilerplate: a valid executable has <strong style="color:var(--accent)">132 bytes</strong> — header + program header + 12 bytes of code. The rest is instruction and data.">Zero boilerplate: um executável válido tem <strong style="color:var(--accent)">132 bytes</strong> — header + program header + 12 bytes de código. O resto é instrução e dados.</p>
+  <div class="stat-row reveal">
+    <div class="stat"><div class="v">132</div><div class="l" data-pt="bytes totais" data-en="total bytes">bytes totais</div></div>
+    <div class="stat"><div class="v">64</div><div class="l" data-pt="bytes ELF header" data-en="bytes ELF header">bytes ELF header</div></div>
+    <div class="stat"><div class="v">56</div><div class="l" data-pt="bytes program header" data-en="bytes program header">bytes program header</div></div>
+    <div class="stat"><div class="v">12</div><div class="l" data-pt="bytes de código" data-en="bytes of code">bytes de código</div></div>
+  </div>
+  <div class="code reveal" id="hex-dump"></div>
+  <div class="grid cols-2" style="margin-top:22px">
+    <div class="card reveal"><div class="num" data-pt="ELF HEADER · 0x00–0x3f" data-en="ELF HEADER · 0x00–0x3f">ELF HEADER · 0x00–0x3f</div><h3 data-pt="64 bytes" data-en="64 bytes">64 bytes</h3><p data-pt-html="<code style="color:var(--accent)">e_ident</code>: magic <code>\x7fELF</code>, classe 64-bit, little-endian, versão 1. <code style="color:var(--accent)">e_type</code> = ET_EXEC (2). <code style="color:var(--accent)">e_machine</code> = EM_X86_64 (0x3e). <code style="color:var(--accent)">e_entry</code> = 0x1078. <code style="color:var(--accent)">e_phoff</code> = 0x40. <code style="color:var(--accent)">e_ehsize</code> = 64, <code style="color:var(--accent)">e_phentsize</code> = 56, <code style="color:var(--accent)">e_phnum</code> = 1." data-en-html="<code style="color:var(--accent)">e_ident</code>: magic <code>\x7fELF</code>, 64-bit class, little-endian, version 1. <code style="color:var(--accent)">e_type</code> = ET_EXEC (2). <code style="color:var(--accent)">e_machine</code> = EM_X86_64 (0x3e). <code style="color:var(--accent)">e_entry</code> = 0x1078. <code style="color:var(--accent)">e_phoff</code> = 0x40. <code style="color:var(--accent)">e_ehsize</code> = 64, <code style="color:var(--accent)">e_phentsize</code> = 56, <code style="color:var(--accent)">e_phnum</code> = 1."><code style="color:var(--accent)">e_ident</code>: magic <code>\x7fELF</code>, classe 64-bit, little-endian, versão 1. <code style="color:var(--accent)">e_type</code> = ET_EXEC (2). <code style="color:var(--accent)">e_machine</code> = EM_X86_64 (0x3e). <code style="color:var(--accent)">e_entry</code> = 0x1078. <code style="color:var(--accent)">e_phoff</code> = 0x40. <code style="color:var(--accent)">e_ehsize</code> = 64, <code style="color:var(--accent)">e_phentsize</code> = 56, <code style="color:var(--accent)">e_phnum</code> = 1.</p></div>
+    <div class="card reveal"><div class="num" data-pt="PROGRAM HEADER · 0x40–0x77" data-en="PROGRAM HEADER · 0x40–0x77">PROGRAM HEADER · 0x40–0x77</div><h3 data-pt="56 bytes" data-en="56 bytes">56 bytes</h3><p data-pt-html="<code style="color:var(--accent)">p_type</code> = PT_LOAD (1). <code style="color:var(--accent)">p_flags</code> = 7 (R+W+X). <code style="color:var(--accent)">p_offset</code> = 0. <code style="color:var(--accent)">p_vaddr</code> = 0x1000. <code style="color:var(--accent)">p_filesz</code> = 0x84 (132). <code style="color:var(--accent)">p_memsz</code> = 0x100 (256)." data-en-html="<code style="color:var(--accent)">p_type</code> = PT_LOAD (1). <code style="color:var(--accent)">p_flags</code> = 7 (R+W+X). <code style="color:var(--accent)">p_offset</code> = 0. <code style="color:var(--accent)">p_vaddr</code> = 0x1000. <code style="color:var(--accent)">p_filesz</code> = 0x84 (132). <code style="color:var(--accent)">p_memsz</code> = 0x100 (256)."><code style="color:var(--accent)">p_type</code> = PT_LOAD (1). <code style="color:var(--accent)">p_flags</code> = 7 (R+W+X). <code style="color:var(--accent)">p_offset</code> = 0. <code style="color:var(--accent)">p_vaddr</code> = 0x1000. <code style="color:var(--accent)">p_filesz</code> = 0x84 (132). <code style="color:var(--accent)">p_memsz</code> = 0x100 (256).</p></div>
+    <div class="card reveal"><div class="num" data-pt="BODY · 0x78–0x83" data-en="BODY · 0x78–0x83">BODY · 0x78–0x83</div><h3 data-pt="12 bytes de código" data-en="12 bytes of code">12 bytes de código</h3><p data-pt-html="<code style="color:var(--accent)">b8 3c 00 00 00</code> → <code>mov eax, 0x3c</code> (sys_exit). <code style="color:var(--accent)">bf 2a 00 00 00</code> → <code>mov edi, 0x2a</code> (42). <code style="color:var(--accent)">0f 05</code> → <code>syscall</code>." data-en-html="<code style="color:var(--accent)">b8 3c 00 00 00</code> → <code>mov eax, 0x3c</code> (sys_exit). <code style="color:var(--accent)">bf 2a 00 00 00</code> → <code>mov edi, 0x2a</code> (42). <code style="color:var(--accent)">0f 05</code> → <code>syscall</code>."><code style="color:var(--accent)">b8 3c 00 00 00</code> → <code>mov eax, 0x3c</code> (sys_exit). <code style="color:var(--accent)">bf 2a 00 00 00</code> → <code>mov edi, 0x2a</code> (42). <code style="color:var(--accent)">0f 05</code> → <code>syscall</code>.</p></div>
+    <div class="card reveal"><div class="num" data-pt="SEM SEÇÕES" data-en="NO SECTIONS">SEM SEÇÕES</div><h3 data-pt="Zero boilerplate" data-en="Zero boilerplate">Zero boilerplate</h3><p data-pt-html="<code style="color:var(--accent)">e_shoff</code> = 0, <code style="color:var(--accent)">e_shnum</code> = 0, <code style="color:var(--accent)">e_shstrndx</code> = 0. Sem tabela de seções, sem strings, sem símbolos — só header + program header + código." data-en-html="<code style="color:var(--accent)">e_shoff</code> = 0, <code style="color:var(--accent)">e_shnum</code> = 0, <code style="color:var(--accent)">e_shstrndx</code> = 0. No section table, no strings, no symbols — just header + program header + code."><code style="color:var(--accent)">e_shoff</code> = 0, <code style="color:var(--accent)">e_shnum</code> = 0, <code style="color:var(--accent)">e_shstrndx</code> = 0. Sem tabela de seções, sem strings, sem símbolos — só header + program header + código.</p></div>
+  </div>
+</section>
+
+<!-- ISA -->
+<section id="s6">
+  <div class="kicker reveal" data-pt="05 · ISA" data-en="05 · ISA">05 · ISA</div>
+  <h2 class="reveal" data-pt="Instruções de máquina" data-en="Machine instructions">Instruções de máquina</h2>
+  <p class="lead reveal" data-pt-html="O diretório <code style="color:var(--accent)">isa/</code> mapeia cada operação GG para bytes de máquina. Hoje: <strong style="color:var(--txt)">x86_64</strong> (aarch64 e riscv em andamento)." data-en-html="The <code style="color:var(--accent)">isa/</code> directory maps each GG operation to machine bytes. Today: <strong style="color:var(--txt)">x86_64</strong> (aarch64 and riscv in progress).">O diretório <code style="color:var(--accent)">isa/</code> mapeia cada operação GG para bytes de máquina. Hoje: <strong style="color:var(--txt)">x86_64</strong> (aarch64 e riscv em andamento).</p>
+  <div class="grid cols-3">
+    <div class="card reveal"><div class="icon">➕</div><h3 data-pt="add / sub" data-en="add / sub">add / sub</h3><p data-pt="Operações aritméticas com testes unitários por instrução" data-en="Arithmetic operations with unit tests per instruction">Operações aritméticas com testes unitários por instrução</p></div>
+    <div class="card reveal"><div class="icon">🔀</div><h3 data-pt="cmp / mov" data-en="cmp / mov">cmp / mov</h3><p data-pt="Comparação e movimentação de registradores" data-en="Comparison and register movement">Comparação e movimentação de registradores</p></div>
+    <div class="card reveal"><div class="icon">🔁</div><h3 data-pt="call / ret" data-en="call / ret">call / ret</h3><p data-pt="Chamadas de função e retorno" data-en="Function calls and return">Chamadas de função e retorno</p></div>
+  </div>
+  <div class="reveal" style="margin-top:26px">
+    <span class="tag g">x86_64 ✓</span><span class="tag y">aarch64 (WIP)</span><span class="tag y">riscv (WIP)</span>
+  </div>
+</section>
+
+<!-- BOOTSTRAP -->
+<section id="s7">
+  <div class="kicker reveal" data-pt="06 · Bootstrap" data-en="06 · Bootstrap">06 · Bootstrap</div>
+  <h2 class="reveal" data-pt="O compilador compila a si mesmo" data-en="The compiler compiles itself">O compilador compila a si mesmo</h2>
+  <p class="lead reveal" data-pt-html="<code style="color:var(--accent)">gelf.gg</code> é o próprio compilador, escrito em GG. Ele recebe o arquivo fonte e o alvo, invoca <code style="color:var(--accent)">elf_fn.sh</code> e escreve o ELF — tudo via syscalls." data-en-html="<code style="color:var(--accent)">gelf.gg</code> is the compiler itself, written in GG. It receives the source file and target, invokes <code style="color:var(--accent)">elf_fn.sh</code> and writes the ELF — all via syscalls."><code style="color:var(--accent)">gelf.gg</code> é o próprio compilador, escrito em GG. Ele recebe o arquivo fonte e o alvo, invoca <code style="color:var(--accent)">elf_fn.sh</code> e escreve o ELF — tudo via syscalls.</p>
+  <div class="code reveal"><span class="c" data-pt="# gelf.gg — o compilador em GG" data-en="# gelf.gg — the compiler in GG"># gelf.gg — o compilador em GG</span>
+<span class="k">:</span>	source file name	<span class="n">@1</span>
+<span class="k">:</span>	elf file name	<span class="n">@2</span>
+<span class="k">:</span>	bash	/bin/bash
+<span class="k">:</span>	write elf	. elf_fn.sh; write_elf
+<span class="k">:</span>	script	write elf	elf file name	read from	source file name
+<span class="f">!</span>	command
+<span class="k">:</span>	succeed	0
+<span class="f">!</span>	sys_exit	succeed</div>
+</section>
+
+<!-- TESTES -->
+<section id="s8">
+  <div class="kicker reveal" data-pt="07 · Qualidade" data-en="07 · Quality">07 · Qualidade</div>
+  <h2 class="reveal" data-pt="Testes" data-en="Tests">Testes</h2>
+  <p class="lead reveal" data-pt-html="<code style="color:var(--accent)">make check</code> executa <code style="color:var(--accent)">tests.sh</code> — 32 funções de teste, 43 subtestes, 0 falhas." data-en-html="<code style="color:var(--accent)">make check</code> runs <code style="color:var(--accent)">tests.sh</code> — 32 test functions, 43 subtests, 0 failures."><code style="color:var(--accent)">make check</code> executa <code style="color:var(--accent)">tests.sh</code> — 32 funções de teste, 43 subtestes, 0 falhas.</p>
+  <div class="grid cols-2">
+    <div class="card reveal"><div class="num">PASS</div><h3 data-pt="hello world" data-en="hello world">hello world</h3><p data-pt="Saída "hello world" via sys_write" data-en="Output "hello world" via sys_write">Saída "hello world" via sys_write</p><div class="bar"><i data-w="100%"></i></div></div>
+    <div class="card reveal"><div class="num">PASS</div><h3 data-pt="exit code 42" data-en="exit code 42">exit code 42</h3><p data-pt="sys_exit com código de saída" data-en="sys_exit with exit code">sys_exit com código de saída</p><div class="bar"><i data-w="100%"></i></div></div>
+    <div class="card reveal"><div class="num">PASS</div><h3 data-pt="fibonacci recursivo" data-en="recursive fibonacci">fibonacci recursivo</h3><p data-pt="Chamadas recursivas e funções" data-en="Recursive calls and functions">Chamadas recursivas e funções</p><div class="bar"><i data-w="100%"></i></div></div>
+    <div class="card reveal"><div class="num">PASS</div><h3 data-pt="ilog10" data-en="ilog10">ilog10</h3><p data-pt="Logaritmo inteiro com múltiplos casos" data-en="Integer logarithm with multiple cases">Logaritmo inteiro com múltiplos casos</p><div class="bar"><i data-w="100%"></i></div></div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="s9">
+  <div class="kicker reveal" data-pt="08 · Futuro" data-en="08 · Future">08 · Futuro</div>
+  <h2 class="reveal" data-pt="O que vem depois" data-en="What comes next">O que vem depois</h2>
+  <div class="grid cols-2">
+    <div class="card reveal"><div class="icon">🏗️</div><h3 data-pt="Bootstrap em x86_64" data-en="Bootstrap in x86_64">Bootstrap em x86_64</h3><p data-pt="Eliminar o bash do compilador — gelf compilado por gelf, sem dependência de shell." data-en="Eliminate bash from the compiler — gelf compiled by gelf, without shell dependency.">Eliminar o bash do compilador — gelf compilado por gelf, sem dependência de shell.</p></div>
+    <div class="card reveal"><div class="icon">🖥️</div><h3 data-pt="aarch64" data-en="aarch64">aarch64</h3><p data-pt="Portar o backend para ARM64 (atualmente só x86_64 funciona)." data-en="Port the backend to ARM64 (currently only x86_64 works).">Portar o backend para ARM64 (atualmente só x86_64 funciona).</p></div>
+    <div class="card reveal"><div class="icon">🧠</div><h3 data-pt="Linguagem" data-en="Language">Linguagem</h3><p data-pt="Profiling, debugging, atualização binária em tempo real, cache inteligente de builds." data-en="Profiling, debugging, real-time binary updates, smart build cache.">Profiling, debugging, atualização binária em tempo real, cache inteligente de builds.</p></div>
+    <div class="card reveal"><div class="icon">🔧</div><h3 data-pt="Ferramentas" data-en="Tools">Ferramentas</h3><p data-pt="Debugger próprio, logger, VM, GPU (CUDA/Vulkan), KVM." data-en="Own debugger, logger, VM, GPU (CUDA/Vulkan), KVM.">Debugger próprio, logger, VM, GPU (CUDA/Vulkan), KVM.</p></div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section id="s10">
+  <div class="kicker reveal" data-pt="Fim" data-en="End">Fim</div>
+  <div class="big-quote reveal" data-pt-html=""Um playground para ELF que virou <em>um compilador</em> — e pode virar uma linguagem."" data-en-html=""A playground for ELF that became <em>a compiler</em> — and could become a language."">"Um playground para ELF que virou <em>um compilador</em> — e pode virar uma linguagem."</div>
+  <p class="lead reveal" data-pt-html="Gelf demonstra que é possível entender e reconstruir a pilha completa de um executável Linux — do byte ao syscall — com ferramentas mínimas." data-en-html="Gelf demonstrates that it is possible to understand and rebuild the complete stack of a Linux executable — from byte to syscall — with minimal tools.">Gelf demonstra que é possível entender e reconstruir a pilha completa de um executável Linux — do byte ao syscall — com ferramentas mínimas.</p>
+  <div class="reveal" style="margin-top:30px"><span class="tag g">bash</span><span class="tag b">GG</span><span class="tag y">ELF</span><span class="tag p">x86_64</span></div>
+</section>
+
+</main>
+<script>
+const STATIC=location.hash.startsWith('#static');
+if(STATIC){document.documentElement.style.setProperty('--x','1');document.querySelectorAll('.reveal,.elf-row').forEach(el=>el.classList.add('in'));document.querySelectorAll('[data-count]').forEach(el=>{el.textContent=el.dataset.count+(el.dataset.suffix||'')});document.querySelectorAll('.bar i').forEach(el=>el.style.width=el.dataset.w);document.querySelectorAll('.pipe-step').forEach(el=>el.classList.add('lit'));}
+const m=location.hash.match(/scroll=(\d+)/);
+if(m){const secs2=[...document.querySelectorAll('section')];setTimeout(()=>window.scrollTo(0,secs2[+m[1]].getBoundingClientRect().top+window.scrollY),50);}
+// Canvas particles
+const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+let W,H,pts=[];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;pts=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.8+.6}))}
+resize();addEventListener('resize',resize);
+(function loop(){cx.clearRect(0,0,W,H);for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fillStyle='rgba(74,222,128,.5)';cx.fill()}
+for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<130){cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.strokeStyle=`rgba(56,189,248,${.14*(1-d/130)})`;cx.stroke()}}
+requestAnimationFrame(loop)})();
+
+// Progress bar + nav
+const secs=[...document.querySelectorAll('section')];
+const nav=document.getElementById('nav');
+secs.forEach((s,i)=>{const a=document.createElement('a');a.title=s.id;a.onclick=()=>s.scrollIntoView({behavior:'smooth'});nav.appendChild(a)});
+const links=[...nav.children];
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  const p=h.scrollTop/(h.scrollHeight-h.clientHeight);
+  document.getElementById('progress').style.width=(p*100)+'%';
+  let cur=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight/2)cur=i});
+  links.forEach((l,i)=>l.classList.toggle('active',i===cur));
+},{passive:true});
+
+// Reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal,.elf-row').forEach(el=>{
+  const r=el.getBoundingClientRect();
+  if(r.top<innerHeight&&r.bottom>0)el.classList.add('in');
+  else io.observe(el);
+});
+
+// Counters
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;cio.unobserve(el);const target=+el.dataset.count;const suf=el.dataset.suffix||'';const t0=performance.now();(function tick(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(target*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(tick)})(t0)}),{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const r=el.getBoundingClientRect();
+  if(STATIC){return}
+  if(r.top<innerHeight&&r.bottom>0){const target=+el.dataset.count;const suf=el.dataset.suffix||'';const t0=performance.now();(function tick(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(target*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(tick)})(t0)}
+  else cio.observe(el);
+});
+
+// Bars
+const bio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.width=e.target.dataset.w;bio.unobserve(e.target)}}),{threshold:.5});
+document.querySelectorAll('.bar i').forEach(el=>bio.observe(el));
+
+// Pipeline lighting
+const pipe=document.getElementById('pipeline');
+const steps=[...pipe.querySelectorAll('.pipe-step')];
+const pipeIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){steps.forEach((s,i)=>setTimeout(()=>s.classList.add('lit'),i*450));pipeIO.disconnect()}},{threshold:.4});
+pipeIO.observe(pipe);
+
+// Typing effect for code demo
+const codeEl=document.getElementById('code-demo');
+const lines=[
+  ['<span class="c"># hello_world.gg</span>'],
+  ['<span class="k">:</span>\tstdout\t1'],
+  ['<span class="k">:</span>\tm\t<span class="s">hello world</span>'],
+  ['<span class="f">!</span>\tsys_write\tstdout\tm'],
+  ['<span class="k">:</span>\twith no error\t0'],
+  ['<span class="f">!</span>\tsys_exit\twith no error']
+];
+let typed=false;
+const codeIO=new IntersectionObserver(es=>{if(!es[0].isIntersecting||typed)return;typed=true;codeIO.disconnect();
+  let li=0,ci=0,html='';
+  const cur='<span class="cursor"></span>';
+  (function type(){
+    if(li>=lines.length){codeEl.innerHTML=html;return}
+    const line=lines[li][0];
+    if(ci<line.length){html+=line[ci++];codeEl.innerHTML=html+cur;setTimeout(type,18)}
+    else{html+='\n';li++;ci=0;setTimeout(type,120)}
+  })();
+},{threshold:.4});
+codeIO.observe(codeEl);
+
+// ===== Language switching =====
+let LANG = location.hash.includes('en') ? 'en' : (localStorage.getItem('gelf-lang') || 'pt');
+function applyLang(lang){
+  LANG = lang;
+  localStorage.setItem('gelf-lang', lang);
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  document.querySelectorAll('[data-pt]').forEach(el=>{
+    const v = el.getAttribute('data-'+lang);
+    if(v !== null) el.textContent = v;
+  });
+  document.querySelectorAll('[data-pt-html]').forEach(el=>{
+    const v = el.getAttribute('data-'+lang+'-html');
+    if(v !== null) el.innerHTML = v;
+  });
+  document.querySelectorAll('.lang-toggle button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+  // re-render hex dump with new language
+  renderHex();
+}
+document.querySelectorAll('.lang-toggle button').forEach(b=>b.addEventListener('click',()=>applyLang(b.dataset.lang)));
+
+// ===== Interactive hex dump =====
+const hexFields = [
+  {off:0x00, bytes:'7f45 4c46', label:'e_ident[0..3]', pt:'Magic — "\x7fELF" identifica o arquivo como ELF', en:'Magic — "\x7fELF" identifies the file as ELF'},
+  {off:0x04, bytes:'02', label:'e_ident[4]', pt:'Classe — 2 = ELFCLASS64 (64-bit)', en:'Class — 2 = ELFCLASS64 (64-bit)'},
+  {off:0x05, bytes:'01', label:'e_ident[5]', pt:'Dados — 1 = ELFDATA2LSB (little-endian)', en:'Data — 1 = ELFDATA2LSB (little-endian)'},
+  {off:0x06, bytes:'01', label:'e_ident[6]', pt:'Versão — 1 = EV_CURRENT', en:'Version — 1 = EV_CURRENT'},
+  {off:0x07, bytes:'00', label:'e_ident[7]', pt:'ABI — 0 = ELFOSABI_NONE', en:'ABI — 0 = ELFOSABI_NONE'},
+  {off:0x08, bytes:'0000 0000 0000 0000', label:'e_ident[8..15]', pt:'Padding — zeros', en:'Padding — zeros'},
+  {off:0x10, bytes:'0200', label:'e_type', pt:'Tipo — 2 = ET_EXEC (executável)', en:'Type — 2 = ET_EXEC (executable)'},
+  {off:0x12, bytes:'3e00', label:'e_machine', pt:'Máquina — 0x3e = EM_X86_64', en:'Machine — 0x3e = EM_X86_64'},
+  {off:0x14, bytes:'0100 0000', label:'e_version', pt:'Versão — 1', en:'Version — 1'},
+  {off:0x18, bytes:'7800 0100 0000 0000', label:'e_entry', pt:'Entry point — 0x1078 (início do código)', en:'Entry point — 0x1078 (start of code)'},
+  {off:0x20, bytes:'4000 0000 0000 0000', label:'e_phoff', pt:'Offset do program header — 0x40', en:'Program header offset — 0x40'},
+  {off:0x28, bytes:'0000 0000 0000 0000', label:'e_shoff', pt:'Offset das seções — 0 (sem seções)', en:'Section offset — 0 (no sections)'},
+  {off:0x30, bytes:'0000 0000', label:'e_flags', pt:'Flags — 0', en:'Flags — 0'},
+  {off:0x34, bytes:'4000', label:'e_ehsize', pt:'Tamanho do ELF header — 64 bytes', en:'ELF header size — 64 bytes'},
+  {off:0x36, bytes:'3800', label:'e_phentsize', pt:'Tamanho do program header — 56 bytes', en:'Program header size — 56 bytes'},
+  {off:0x38, bytes:'0100', label:'e_phnum', pt:'Número de program headers — 1', en:'Number of program headers — 1'},
+  {off:0x3a, bytes:'0000', label:'e_shentsize', pt:'Tamanho do section header — 0 (sem seções)', en:'Section header size — 0 (no sections)'},
+  {off:0x3c, bytes:'0000', label:'e_shnum', pt:'Número de seções — 0', en:'Number of sections — 0'},
+  {off:0x3e, bytes:'0000', label:'e_shstrndx', pt:'Índice da string table — 0', en:'String table index — 0'},
+  {off:0x40, bytes:'0100 0000', label:'p_type', pt:'Tipo do segmento — 1 = PT_LOAD', en:'Segment type — 1 = PT_LOAD'},
+  {off:0x44, bytes:'0700 0000', label:'p_flags', pt:'Flags — 7 = R+W+X (read+write+execute)', en:'Flags — 7 = R+W+X (read+write+execute)'},
+  {off:0x48, bytes:'0000 0000 0000 0000', label:'p_offset', pt:'Offset no arquivo — 0', en:'File offset — 0'},
+  {off:0x50, bytes:'0000 0100 0000 0000', label:'p_vaddr', pt:'Endereço virtual — 0x1000', en:'Virtual address — 0x1000'},
+  {off:0x58, bytes:'0000 0000 0000 0000', label:'p_paddr', pt:'Endereço físico — 0', en:'Physical address — 0'},
+  {off:0x60, bytes:'8400 0000 0000 0000', label:'p_filesz', pt:'Tamanho no arquivo — 0x84 (132 bytes)', en:'File size — 0x84 (132 bytes)'},
+  {off:0x68, bytes:'0000 0100 0000 0000', label:'p_memsz', pt:'Tamanho na memória — 0x100 (256 bytes)', en:'Memory size — 0x100 (256 bytes)'},
+  {off:0x70, bytes:'0000 0000 0000 0000', label:'p_align', pt:'Alinhamento — 0', en:'Alignment — 0'},
+  {off:0x78, bytes:'b8 3c 00 00 00', label:'mov eax, 0x3c', pt:'mov eax, 0x3c — syscall sys_exit', en:'mov eax, 0x3c — syscall sys_exit'},
+  {off:0x7d, bytes:'bf 2a 00 00 00', label:'mov edi, 0x2a', pt:'mov edi, 0x2a — código de saída 42', en:'mov edi, 0x2a — exit code 42'},
+  {off:0x82, bytes:'0f 05', label:'syscall', pt:'syscall — invoca o kernel', en:'syscall — invokes the kernel'},
+];
+
+function renderHex(){
+  const el = document.getElementById('hex-dump');
+  if(!el) return;
+  const comment = LANG==='pt' ? '# xxd tests/test_sys_exit_code — 132 bytes, zero boilerplate' : '# xxd tests/test_sys_exit_code — 132 bytes, zero boilerplate';
+  let html = '<span class="c">'+comment+'</span>\n';
+  // render as a table of fields
+  hexFields.forEach(f=>{
+    const off = f.off.toString(16).padStart(8,'0');
+    html += '<span class="n">'+off+'</span>: <span class="hex-field" data-label="'+f.label+'" data-pt="'+f.pt+'" data-en="'+f.en+'">'+f.bytes+'</span>\n';
+  });
+  el.innerHTML = html;
+  el.querySelectorAll('.hex-field').forEach(span=>{
+    span.addEventListener('mouseenter', e=>{
+      const tt = document.getElementById('tooltip');
+      const label = span.dataset.label;
+      const text = LANG==='pt' ? span.dataset.pt : span.dataset.en;
+      tt.innerHTML = '<span class="tt-label">'+label+'</span>'+text;
+      tt.classList.add('show');
+    });
+    span.addEventListener('mousemove', e=>{
+      const tt = document.getElementById('tooltip');
+      const x = e.clientX + 16, y = e.clientY + 16;
+      tt.style.left = Math.min(x, innerWidth - 360) + 'px';
+      tt.style.top = Math.min(y, innerHeight - 120) + 'px';
+    });
+    span.addEventListener('mouseleave', ()=>{
+      document.getElementById('tooltip').classList.remove('show');
+    });
+  });
+}
+
+// init
+applyLang(LANG);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+:	type	@1
+:	text	@2
+:	input	base64
+# debugger in base64
+:	sep	IA==
+# new line
+:	nl	Cg==
+:	input	ascii
+:	msg	type	sep	text	nl
+:	out	1
+!	sys_write	out	msg
+:	success	0
+!	sys_exit	success
