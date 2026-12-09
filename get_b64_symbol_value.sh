@@ -103,6 +103,12 @@ get_b64_symbol_value()
 		data_flags="$(echo "${symbol_data}" | cut -d, -f"${SNIPPET_COLUMN_DATA_FLAGS}")"
 		if [ "${data_flags}" == "ARGUMENT" ]; then
 			echo -n "${out},${outsize},${SYMBOL_TYPE_DYNAMIC_ARGUMENT},${symbol_addr}"
+		elif [ "${data_flags}" == "STRING" ]; then
+			# dynamic concat result: the cell holds the address of a NUL
+			# terminated string. type 4 makes ret() single-deref (return the
+			# string address); call push sites normalize it to type 3 so
+			# get_arg copies the string bytes.
+			echo -n "${out},${outsize},${SYMBOL_TYPE_DYNAMIC_STRING},${symbol_addr}"
 		else
 			echo -n "${out},${outsize},${SYMBOL_TYPE_DYNAMIC},${symbol_addr}"
 		fi;

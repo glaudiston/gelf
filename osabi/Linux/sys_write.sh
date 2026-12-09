@@ -23,8 +23,10 @@ function system_call_write()
 	{
 		system_call_write_dyn_addr "${OUT}" "${DATA_ADDR_V}" "${DATA_LEN}";
 	}
-	elif [ "${type}" == "${SYMBOL_TYPE_DYNAMIC_ARGUMENT}" ]; then
+	elif [ "${type}" == "${SYMBOL_TYPE_DYNAMIC_ARGUMENT}" ] || [ "${type}" == "${SYMBOL_TYPE_DYNAMIC_STRING}" ]; then
 	{
+		# both cases: the cell holds the address of a NUL-terminated string;
+		# system_call_write_dyn_addr derefs the cell and sizes by strlen.
 		system_call_write_dyn_addr "${OUT}" "${DATA_ADDR_V}" "${DATA_LEN}" "${type}";
 	}
 	elif [ "$type" == "${SYMBOL_TYPE_PROCEDURE}" ]; then
