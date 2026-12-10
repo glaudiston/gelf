@@ -3,7 +3,7 @@ is_system_function(){
 	local YES=0;
 	local NO=1;
 	local symbol_name="$1";
-	if [[ "$symbol_name" =~ ^(sys_write|sys_exit|sys_geteuid)$ ]]; then
+	if [[ "$symbol_name" =~ ^(sys_write|sys_exit|sys_geteuid|sys_open)$ ]]; then
 		return $YES
 	fi;
 	return $NO

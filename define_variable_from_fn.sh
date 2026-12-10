@@ -17,6 +17,18 @@ define_variable_from_fn(){
 		data_len=8;
 		data_bytes="";
 	}
+	elif [[ "$target" == sys_open ]]; then
+	{
+		# `: fd ! sys_open file name` captures the returned file descriptor
+		# (rax) into the symbol's data cell, so <b fd / future sys_read fd can
+		# use it as a runtime fd instead of hardcoded stdin. The filename
+		# argument is the symbol right after the syscall name.
+		local filename_symbol="${_code_line_elements[$(( 4 + _deep-1 ))]}";
+		local filename_addr="$(get_symbol_addr "${filename_symbol}" "${_SNIPPETS}")";
+		instr_bytes="$(sys_open_capture "${dyn_data_offset}" "${filename_addr}" | xd2b64)";
+		data_len=8;
+		data_bytes="";
+	}
 	elif is_user_function "$target" "${_SNIPPETS}"; then
 	{
 		local target_fn_data;

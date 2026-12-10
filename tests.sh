@@ -525,6 +525,29 @@ EOF
 	expect $? 0 $eo $o;
 }
 
+test_sys_open_fd(){
+	# `: fd ! sys_open file name` captures the file descriptor at runtime;
+	# `<b fd` reads one byte from that descriptor (the kernel advances the
+	# file offset between reads), so no hardcoded stdin is involved.
+	local tmpfile=/dev/shm/gelf-test-$RANDOM
+	printf 'QU' > $tmpfile
+	compile_test <<EOF
+:	file name	$tmpfile
+:	fd	!	sys_open	file name
+:	b1	<b	fd
+:	b2	<b	fd
+:	stdout	1
+!	sys_write	stdout	b1
+!	sys_write	stdout	b2
+:	ok	0
+!	sys_exit	ok
+EOF
+	local o;
+	o=$(run_test);
+	expect $? 0 "QU" "$o";
+	rm -f $tmpfile
+}
+
 test_ilog10(){
 	compile_test <samples/ilog10.gg
 	# our current code uses rax to decode the number string into value;

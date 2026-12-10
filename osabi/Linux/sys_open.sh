@@ -15,3 +15,15 @@ function sys_open()
 	# xor rdx, rdx; #  File permissions (ignored when opening)
 	syscall;
 }
+
+# open the file and store the resulting descriptor (rax) at [addr], so a
+# symbol can capture the fd (`: fd ! sys_open file name`) and consumers
+# (<b fd, future sys_read fd, ...) can use it. Mirrors sys_geteuid's
+# capture pattern.
+function sys_open_capture()
+{
+	local addr="$1";
+	local filename="$2";
+	sys_open "${filename}";
+	mov "[$addr]" rax;
+}
