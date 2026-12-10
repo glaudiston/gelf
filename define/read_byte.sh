@@ -20,15 +20,39 @@ define_read_byte(){
 	local filename_addr=$(get_symbol_addr "${file_descriptor_name}" "$SNIPPETS")
 	local size=1;
 	local stdin=0;
-	local fd=$stdin;
+	# Resolve the file descriptor from the source symbol instead of always
+	# reading stdin:
+	# - dynamic sources carry the fd at runtime. ARGUMENT/STRING cells point
+	#   to the argument data and its 8-byte value lives at [[cell]] (double
+	#   dereference, mirroring compare.sh's DYNAMIC_ARGUMENT loads); DYNAMIC
+	#   cells hold the value at [cell] (single dereference).
+	# - hardcoded/static sources keep fd 0 (stdin) by convention:
+	#   samples/read_byte.gg defines `: stdin 1` and its echo test reads real
+	#   stdin, so honoring that literal would break the test.
+	local fd_cell;
+	fd_cell="$(echo "${file_descriptor_snip}" | cut -d, -f"${B64_SYMBOL_VALUE_RETURN_ADDR}")";
+	local fd_code="";
+	if [ "${fd_cell}" != "" ]; then
+		case "${symbol_type}" in
+			"${SYMBOL_TYPE_DYNAMIC_ARGUMENT}"|"${SYMBOL_TYPE_DYNAMIC_STRING}")
+				fd_code="$(mov rax "${fd_cell}"; mov rax [rax]; mov rdi [rax])";
+				;;
+			"${SYMBOL_TYPE_DYNAMIC}")
+				fd_code="$(mov rax "${fd_cell}"; mov rax [rax]; mov rdi rax)";
+				;;
+		esac;
+	fi;
 	# Layout mirrors the "<=" fix: an 8-byte pointer slot at [data_offset]
 	# holds the address of the actual byte buffer (data_offset+ptr_data_size).
 	# Consumers (sys_write/i2s/...) dereference [data_offset] to reach the data,
 	# so storing the buffer address there makes the raw byte buffer usable.
 	local buffer_addr=$(( dyn_data_offset + ptr_data_size ));
 	local nul_addr=$(( buffer_addr + 1 ));
+	local fd="$stdin"; # immediate fd; "" when fd_code already loaded rdi
+	[ "${fd_code}" != "" ] && fd="";
 	local read_code;
 	read_code="$(
+		printf "%s" "${fd_code}"
 		system_call_read "${fd}" "${size}" "${buffer_addr}"
 		mov rax "${buffer_addr}"
 		mov "[${data_offset}]" rax
