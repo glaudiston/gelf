@@ -5,15 +5,24 @@ function system_call_write()
 	local DATA_ADDR_V="$3";
 	local DATA_LEN="$4";
 	local CURRENT_RIP="$5";
+	# OUT may be a cell address: when the write destination is a dynamic fd
+	# symbol captured at runtime (e.g. `: fd ! sys_open_write ...`), the
+	# descriptor lives at [cell] and must be loaded, not used as an immediate
+	# (mirrors how read_byte.sh resolves a dynamic fd source).
+	local OUT_IS_CELL="${6:-0}";
+	local fd_op="$OUT";
+	if [ "${OUT_IS_CELL}" == "1" ]; then
+		fd_op="[${OUT}]";
+	fi;
 
 	debug "system_call_write: type is $1; out is $OUT; DATA_ADDR_V is [$DATA_ADDR_V]; data_len($DATA_LEN)"
 	if [ "${type}" == "${SYMBOL_TYPE_STATIC}" ]; then
-		system_call_write_addr "${OUT}" "${DATA_ADDR_V}" "${DATA_LEN}";
+		system_call_write_addr "${fd_op}" "${DATA_ADDR_V}" "${DATA_LEN}";
 	elif [ "${type}" == "${SYMBOL_TYPE_HARD_CODED}" ]; then
 	{
 		push_imm "${DATA_ADDR_V}";
 		mov rax $SYS_WRITE;
-		mov rdi $OUT;
+		mov rdi "${fd_op}";
 		mov rsi rsp;
 		mov rdx 8;
 		syscall;
@@ -21,20 +30,20 @@ function system_call_write()
 	}
 	elif [ "${type}" == "${SYMBOL_TYPE_DYNAMIC}" ]; then
 	{
-		system_call_write_dyn_addr "${OUT}" "${DATA_ADDR_V}" "${DATA_LEN}";
+		system_call_write_dyn_addr "${fd_op}" "${DATA_ADDR_V}" "${DATA_LEN}";
 	}
 	elif [ "${type}" == "${SYMBOL_TYPE_DYNAMIC_ARGUMENT}" ] || [ "${type}" == "${SYMBOL_TYPE_DYNAMIC_STRING}" ]; then
 	{
 		# both cases: the cell holds the address of a NUL-terminated string;
 		# system_call_write_dyn_addr derefs the cell and sizes by strlen.
-		system_call_write_dyn_addr "${OUT}" "${DATA_ADDR_V}" "${DATA_LEN}" "${type}";
+		system_call_write_dyn_addr "${fd_op}" "${DATA_ADDR_V}" "${DATA_LEN}" "${type}";
 	}
 	elif [ "$type" == "${SYMBOL_TYPE_PROCEDURE}" ]; then
 	{
 		call_procedure ${DATA_ADDR_V} ${CURRENT_RIP};
 		mov rax $SYS_WRITE;
 		mov rdx r9;
-		mov rdi $OUT;
+		mov rdi "${fd_op}";
 		syscall;
 	}
 	else
@@ -67,7 +76,7 @@ function system_call_write_dyn_addr()
 			mov rdx $data_len;
 		fi;
 	fi;
-	mov rdi $outfd;
+	mov rdi "${outfd}"; # quoted: outfd may be "[cell]" (a glob pattern)
 	mov rax $SYS_WRITE;
 	syscall;
 }

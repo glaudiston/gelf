@@ -29,6 +29,17 @@ define_variable_from_fn(){
 		data_len=8;
 		data_bytes="";
 	}
+	elif [[ "$target" == sys_open_write ]]; then
+	{
+		# `: fd ! sys_open_write file name` opens (creating when absent) the
+		# file for writing and captures the fd, so the compiler can emit its
+		# output binary. Same capture pattern as sys_open.
+		local filename_symbol="${_code_line_elements[$(( 4 + _deep-1 ))]}";
+		local filename_addr="$(get_symbol_addr "${filename_symbol}" "${_SNIPPETS}")";
+		instr_bytes="$(sys_open_write_capture "${dyn_data_offset}" "${filename_addr}" | xd2b64)";
+		data_len=8;
+		data_bytes="";
+	}
 	elif is_user_function "$target" "${_SNIPPETS}"; then
 	{
 		local target_fn_data;

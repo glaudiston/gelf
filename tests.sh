@@ -570,6 +570,39 @@ EOF
 	rm -f $tmpfile
 }
 
+test_file_output(){
+	# `: fd ! sys_open_write file name` opens (creating when absent) a file
+	# for writing and captures the fd; `! sys_write fd msg` writes through
+	# that descriptor (the fd is loaded from [cell] at runtime). Close it,
+	# reopen for reading and echo the bytes back to prove they landed.
+	local tmpfile=/dev/shm/gelf-test-$RANDOM
+	compile_test <<EOF
+:	file name	$tmpfile
+:	wfd	!	sys_open_write	file name
+:	msg	Hello
+!	sys_write	wfd	msg
+!	sys_close	wfd
+:	rfd	!	sys_open	file name
+:	b1	<b	rfd
+:	b2	<b	rfd
+:	b3	<b	rfd
+:	b4	<b	rfd
+:	b5	<b	rfd
+:	stdout	1
+!	sys_write	stdout	b1
+!	sys_write	stdout	b2
+!	sys_write	stdout	b3
+!	sys_write	stdout	b4
+!	sys_write	stdout	b5
+:	ok	0
+!	sys_exit	ok
+EOF
+	local o;
+	o=$(run_test);
+	expect $? 0 "Hello" "$o";
+	rm -f $tmpfile
+}
+
 test_ilog10(){
 	compile_test <samples/ilog10.gg
 	# our current code uses rax to decode the number string into value;

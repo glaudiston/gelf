@@ -11,7 +11,17 @@ sys.write()
 	local input_symbol_name="${code_line_elements[$(( WRITE_DATA_ELEM + deep-1 ))]}";
 	local out=${code_line_elements[$(( WRITE_OUTPUT_ELEM + deep-1 ))]};
 	# expected: STDOUT, STDERR, FD...
-	local data_output=$(get_b64_symbol_value "${out}" "${SNIPPETS}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_OUT} | base64 -d | tr -d '\0' );
+	local out_data=$(get_b64_symbol_value "${out}" "${SNIPPETS}");
+	local out_type=$(echo "${out_data}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_TYPE});
+	local data_output=$(echo "${out_data}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_OUT} | base64 -d | tr -d '\0' );
+	# When the destination is a dynamic fd symbol (e.g. one captured by
+	# `: fd ! sys_open_write ...`), get_b64_symbol_value returns the cell
+	# address as the value with type DYNAMIC; the write must load the fd
+	# from [cell] instead of using it as an immediate (mirrors read_byte).
+	local out_is_cell=0;
+	if [ "${out_type}" == "${SYMBOL_TYPE_DYNAMIC}" ]; then
+		out_is_cell=1;
+	fi;
 	# I think we can remove the parse_data_bytes and force the symbol have the data always
 	local symbol_data=$(get_b64_symbol_value "${input_symbol_name}" "${SNIPPETS}");
 	local symbol_type=$(echo "${symbol_data}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_TYPE});
@@ -42,7 +52,7 @@ sys.write()
 	else
 		data_addr_v="$( echo ${symbol_value} | base64 -d)"
 	fi;
-	local instr_bytes="$(system_call_write "${symbol_type}" "${data_output}" "$data_addr_v" "$data_bytes_len" "${instr_offset}" | xd2b64)";
+	local instr_bytes="$(system_call_write "${symbol_type}" "${data_output}" "$data_addr_v" "$data_bytes_len" "${instr_offset}" "${out_is_cell}" | xd2b64)";
 	data_bytes="";
 	data_bytes_len=0;
 	#if [ "${symbol_type}" == "${SYMBOL_TYPE_HARD_CODED}" ]; then
