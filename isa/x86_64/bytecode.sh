@@ -270,6 +270,16 @@ SYS_GETEUID=107;
 
 sys_close()
 {
+	# Optional first arg: address of a symbol cell holding the fd value.
+	# When provided, load it into rdi so `! sys_close fd` closes that
+	# descriptor; when empty, keep the legacy behavior (close whatever is
+	# already in rdi). Mirrors how <b resolves a dynamic fd from its cell.
+	local fd_cell="$1";
+	if [ -n "$fd_cell" ]; then
+		mov rax "${fd_cell}";
+		mov rax [rax];
+		mov rdi rax;
+	fi;
 	mov rax "$SYS_CLOSE";
 	syscall;
 }

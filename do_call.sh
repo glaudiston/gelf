@@ -36,6 +36,32 @@ do_call(){
 		return;
 	}
 	fi;
+	if [[ "$second_elem" == sys_close ]]; then
+	{
+		# `! sys_close fd`: close the descriptor held by a symbol cell. The
+		# fd symbol is the operand right after the syscall name; for a dynamic
+		# fd (e.g. one captured by `: fd ! sys_open ...`) its value lives at
+		# [cell], so sys_close loads it before the syscall.
+		local fd_symbol="${code_line_elements[$(( 2 + deep-1 ))]}";
+		local fd_data="$(get_b64_symbol_value "${fd_symbol}" "${SNIPPETS}")";
+		local fd_addr="$(echo "${fd_data}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_ADDR})";
+		instr_bytes="$(sys_close "${fd_addr}" | xd2b64)";
+		local instr_len="$(echo "${instr_bytes}" | b64cnt)";
+		struct_parsed_snippet \
+			"INSTRUCTION" \
+			"${SYMBOL_TYPE_PROCEDURE}" \
+			"sys_close" \
+			"${instr_offset}" \
+			"${instr_bytes}" \
+			"${instr_len}" \
+			"${dyn_data_offset}" \
+			"" \
+			"0" \
+			"${CODE_LINE_B64}" \
+			"1";
+		return;
+	}
+	fi;
 	local target="$second_elem";
 	local target_data=$(get_b64_symbol_value "${target}" "${SNIPPETS}");
 	local target_type=$(echo "${target_data}" | cut -d, -f${B64_SYMBOL_VALUE_RETURN_TYPE});

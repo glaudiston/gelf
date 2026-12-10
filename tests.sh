@@ -548,6 +548,28 @@ EOF
 	rm -f $tmpfile
 }
 
+test_sys_close(){
+	# `! sys_close fd` closes a descriptor captured by sys_open. Open a file,
+	# read one byte through the fd, close it, then write the byte: the output
+	# proves the open+read+close sequence runs without corrupting state.
+	local tmpfile=/dev/shm/gelf-test-$RANDOM
+	printf 'Z' > $tmpfile
+	compile_test <<EOF
+:	file name	$tmpfile
+:	fd	!	sys_open	file name
+:	b	<b	fd
+!	sys_close	fd
+:	stdout	1
+!	sys_write	stdout	b
+:	ok	0
+!	sys_exit	ok
+EOF
+	local o;
+	o=$(run_test);
+	expect $? 0 "Z" "$o";
+	rm -f $tmpfile
+}
+
 test_ilog10(){
 	compile_test <samples/ilog10.gg
 	# our current code uses rax to decode the number string into value;
